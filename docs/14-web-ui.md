@@ -42,7 +42,7 @@ The listener always binds to `127.0.0.1`. There is no `--ui-addr` flag, because 
 - **Create and edit:** **+ New** creates a record with a fresh random id; **Edit** reuses the existing id and bumps the Lamport version (`PUT /api/entries/<id>`), so edits propagate cleanly as in-place updates rather than duplicates.
 - **Password generator:** inside the entry form, **Generate** produces a 24-character password using the browser's CSPRNG (`crypto.getRandomValues`) with rejection sampling to avoid modulo bias.
 - **Delete:** clicking **Delete** arms the button; clicking **Confirm delete** writes a tombstone (`DELETE /api/entries/<id>`).
-- **Status & Peers:** refreshes automatically every 5 seconds while the browser tab is visible.
+- **Status & Peers:** refreshes automatically every 3 seconds while the browser tab is visible, and reloads the **Vault** tab automatically whenever the vault digest changes (no manual refresh needed for synced adds, edits, or deletes).
 - **Invites:** generates member or storage invites on demand, with a copy button and a reminder of what each invite grants.
 
 ## 14.4 How it works

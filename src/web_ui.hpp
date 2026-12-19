@@ -777,11 +777,41 @@ a { color: var(--accent); word-break: break-all; }
   });
   $("btnCopyStorageInvite").addEventListener("click", () => copyText($("storageInviteText").textContent, "Storage invite"));
 
-  setInterval(() => {
-    if (document.visibilityState === "visible" && !$("appView").classList.contains("hidden") && state.tab === "status") {
-      loadStatus();
+  let polling = false;
+  async function syncPoll() {
+    if (polling || document.visibilityState !== "visible" || $("appView").classList.contains("hidden")) {
+      return;
     }
-  }, 5000);
+    polling = true;
+    try {
+      const prevDigest = state.status ? state.status.digest : null;
+      const s = await api("/api/status");
+      renderStatus(s);
+      if (s.role === "member" && prevDigest !== null && s.digest !== prevDigest) {
+        await loadEntries();
+        const editing = !$("entryForm").classList.contains("hidden");
+        if (!editing && state.selectedId) {
+          const match = state.entries.find((e) => e.id === state.selectedId);
+          if (!match) {
+            state.selectedId = null;
+            state.selectedEntry = null;
+            state.deleteArmed = false;
+            renderEntryList();
+            renderDetail();
+          } else if (!state.selectedEntry || match.lamport !== state.selectedEntry.lamport) {
+            state.selectedEntry = await api("/api/entries/" + encodeURIComponent(state.selectedId));
+            renderDetail();
+          }
+        }
+      }
+    } catch (_) {
+      // transient poll error or auth redirect handled by api()
+    } finally {
+      polling = false;
+    }
+  }
+
+  setInterval(syncPoll, 3000);
 
   boot();
 })();
