@@ -20,6 +20,7 @@ These documents go from theory to implementation. Each one stands alone, but the
 | 12 | [CLI reference](12-cli-reference.md) | Every command and option |
 | 13 | [Limitations and roadmap](13-limitations-and-roadmap.md) | What is not done, and Phases 6 and 7 |
 | 14 | [Web UI](14-web-ui.md) | Embedded localhost-only Web UI and JSON REST API: usage, API reference, security model |
+| 15 | [Public DHT test](15-public-dht-test.md) | Step-by-step guide for two laptops testing Raaz over the internet / public Wi-Fi |
 | | [Glossary](glossary.md) | Terms used throughout |
 
 ## Quick start
