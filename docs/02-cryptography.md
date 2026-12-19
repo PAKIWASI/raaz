@@ -143,7 +143,7 @@ Every field defends against something specific:
 | Both roles | **Role confusion**: a store-key holder claiming to be a member. Member-member sessions need `auth`, which storage nodes never have. |
 | `tag` | Cross-vault confusion |
 
-The general rule: **authenticate the whole handshake, not one value from it.** The original design MACed only the peer's nonce, and test 7 in `tests/test_core.cpp` runs the reflection attack that design allowed and checks it now fails.
+The general rule: **authenticate the whole handshake, not one value from it.** The original design MACed only the peer's nonce, and the test `sync.a_reflected_proof_is_rejected` (`test/test_sync.cpp`) runs the reflection attack that design allowed and checks it now fails.
 
 A successful proof gives mutual authentication and nothing more. There is no session key and no transport encryption. That is acceptable because every record is already end-to-end encrypted and signed. What a network observer can still see is in [Security analysis](11-security-analysis.md).
 

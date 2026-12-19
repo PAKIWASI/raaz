@@ -1,5 +1,5 @@
-# One container per tenant vault on an anchor node. Add a tenant with scripts/add-tenant.sh,
-# which runs `raaz anchor-init` into ./tenants/<name> first. Ports: 7000 + n for sync, 9000 + n for metrics.
+# One container per tenant vault on an anchor node. Add a tenant with scripts/anchor/add-tenant.sh,
+# which runs `raaz anchor-init` into deploy/tenants/<name> first. Ports: 7000 + n for sync, 9000 + n for metrics.
 services:
   tenant-acme:
     image: raaz:latest

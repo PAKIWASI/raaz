@@ -26,9 +26,10 @@ These documents go from theory to implementation. Each one stands alone, but the
 ```bash
 sudo apt install build-essential cmake pkg-config libsodium-dev libsqlite3-dev libtorrent-rasterbar-dev
 cmake -S . -B build && cmake --build build -j
-./build/test_core                  # all core tests passed
-./demo_local.sh                    # 3 members on one machine
-./demo_anchor.sh                   # 2 members through a storage-only anchor
+./build/raaz_tests                 # 46 tests (utest.h)
+scripts/demo-local.sh              # 3 members on one machine
+scripts/demo-anchor.sh             # 2 members through a storage-only anchor
+scripts/check.sh                   # format + -Werror build + tests + demos
 ```
 
 ## Status

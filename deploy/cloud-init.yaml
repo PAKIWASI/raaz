@@ -13,4 +13,4 @@ runcmd:
   - systemctl enable --now docker
   - git clone ${repo_url} /opt/raaz
   - docker build -t raaz:latest /opt/raaz
-  - mkdir -p /opt/raaz/deploy/tenants
+  - mkdir -p /opt/raaz/deploy/tenants   # used by /opt/raaz/scripts/anchor/add-tenant.sh

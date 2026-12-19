@@ -2,70 +2,150 @@
 
 ## 10.1 Build types
 
-```bash
-# Debug with sanitizers: use this for development and before every demo
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"
-cmake --build build -j
+CMake picks clang++ if it finds one and falls back to g++. Set `CXX=g++` (or `-DCMAKE_CXX_COMPILER=...`) to choose. Any compiler with `std::expected` works: GCC 13+ or clang 19+. CMake checks this up front and says so if the compiler is too old.
 
-# Release: use this for measurements
-cmake -S . -B rel -DCMAKE_BUILD_TYPE=Release && cmake --build rel -j
-```
-
-`tests/test_core.cpp` starts with `#undef NDEBUG`, so its asserts run in Release builds too. Without that, a Release `test_core` would pass while checking nothing. That happened once and was fixed.
-
-## 10.2 Unit tests (`./build/test_core`)
-
-| # | Test | Property |
+| Build type | Flags | Use it for |
 |---|---|---|
-| 1 | Seal/open round trip; two passwords of different length give equal ciphertext sizes | Correctness, length hiding |
-| 2 | Wrong keys fail; flipped ciphertext byte fails; changed `lamport` fails | AEAD with associated data |
-| 3 | Two conflicting records inserted in both orders into two stores give byte-identical winners | Convergence |
-| 4 | A tombstone with a higher version beats the live record; a stale update is ignored | Deletes, merge rule |
-| 5 | Two vaults sync over a `socketpair` in both directions | Protocol end to end |
-| 6a | Joining with the wrong password fails at join time | Key wrapping |
-| 6b | A node with the right tag but different keys fails the proof on both sides and receives nothing | Peer authentication |
-| 7 | Reflection: the attacker gets the victim, as initiator, to MAC the victim's own responder nonce, then replays it | Transcript-bound proofs |
-| 8 | A second session between synced vaults ends at DIGEST | Digest short-circuit |
-| 9 | A record certified by another vault, or carrying the wrong epoch, is rejected | Certificates |
-| 10 | The anchor stores records it cannot open, relays them to a fresh member, cannot author, rejects a store-key holder posing as a member, rejects uncertified records | Storage role |
-| 11 | The digest cache notices a write made through another connection | Cache invalidation |
-
-## 10.3 Demos
-
-| Script | Expected output |
-|---|---|
-| `./demo_local.sh` | `L3 sees: github (alice)`, then `L1 sees: mail (bob)` (github deleted) |
-| `./demo_anchor.sh` | `M2 sees (via anchor): github (alice)`; anchor `role: storage`, `records: 1`; anchor `list` refused; `M1 sees (via anchor): mail (bob)` |
-| `IPS="a b c" ./demo_torrent.sh` | `T3 sees (via DHT + torrent): github (alice)`, then `T1 sees ...: mail (bob)`, and T1's metrics show published, ingested and seen heads |
-
-Each script uses `RAAZ_FAST=1` (cheap Argon2) and `RAAZ_PASSWORD` (no prompt). **Never use either outside tests.**
-
-`demo_torrent.sh` and `tor_test` need one IP address per node, because the DHT ignores loopback and nodes sharing one IP are unreliable (section 7.6 of [libtorrent](07-libtorrent.md)):
+| `Debug` (default) | `-g -O0`, AddressSanitizer + UBSan, abort on the first UB report | Development, tests, demo rehearsals |
+| `DebugNoSan` | `-g -O0`, no sanitizers | Stepping through with gdb or lldb |
+| `Release` | `-O3 -DNDEBUG` | Benchmarks, deployment |
 
 ```bash
-sudo ip addr add 192.0.2.11/24 dev eth0     # pick free addresses on your LAN and interface
-sudo ip addr add 192.0.2.12/24 dev eth0
-sudo ip addr add 192.0.2.13/24 dev eth0
-./build/tor_test 192.0.2.11 192.0.2.12 192.0.2.13      # ends with: tor_test passed (about 20-30 s)
-IPS="192.0.2.11 192.0.2.12 192.0.2.13" ./demo_torrent.sh
-sudo ip addr del 192.0.2.11/24 dev eth0     # clean up afterwards (and .12, .13)
+cmake -S . -B build                                    # Debug
+cmake -S . -B rel -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -DRAAZ_WARNINGS_AS_ERRORS=ON       # what scripts/check.sh uses
+cmake --build build -j
 ```
 
-## 10.4 What was verified, and where
+Every target compiles with the strict warning set (`-Wconversion`, `-Wsign-conversion`, `-Wold-style-cast`, `-Wshadow` and more). The code builds warning-free with both clang 19 and GCC 13. `CMAKE_EXPORT_COMPILE_COMMANDS` writes `build/compile_commands.json`, which `.clangd` reads.
+
+## 10.2 One command for everything
+
+```bash
+scripts/check.sh
+```
+
+It runs, in order: the formatting check, a Debug build with `-Werror`, the unit tests, `demo-local` and `demo-anchor`, plus `demo-torrent` when `RAAZ_TEST_IPS` is set. Each step prints PASS or FAIL, and the script exits non-zero if anything failed.
+
+## 10.3 Unit tests (utest.h)
+
+```bash
+./build/raaz_tests                       # everything (about 4 s in Debug)
+./build/raaz_tests --filter='sync.*'     # one group
+./build/raaz_tests --list-tests          # all names
+ctest --test-dir build                   # the same, through CTest
+```
+
+All tests are in `test/`, one file per topic, and build into one executable. Test names are sentences, so the output reads as a list of guarantees:
+
+```
+[ RUN      ] sync.a_session_between_synced_members_is_idle_and_costs_224_bytes
+[       OK ] sync.a_session_between_synced_members_is_idle_and_costs_224_bytes (128542000ns)
+```
+
+| File | Group | What it covers |
+|---|---|---|
+| `test_crypto.cpp` | `crypto` | Argon2id determinism, distinct subkeys per purpose, identical subkeys across devices, secretbox round trip and failures |
+| `test_record.cpp` | `record` | Seal/open, padding hides length, wrong keys, flipped ciphertext, changed version or tombstone flag, strict decoding, 489-byte wire size, uncertified devices, wrong epoch, the LWW total order |
+| `test_store.cpp` | `store` | Merge independent of arrival order, tombstones, stale updates, digest equality, the digest cache seeing another connection's writes, `lamport_sum` monotonicity, metadata |
+| `test_vault.cpp` | `vault` | Joining derives the same keys, wrong password at join and unlock, invite sizes, malformed invites, the Lamport clock, reading the role without a password |
+| `test_sync.cpp` | `sync` | Two-way exchange, **idle session costs exactly 224 bytes**, delete propagation, concurrent edits converge, wrong keys fail the proof, the reflection attack, cross-vault sessions stop at HELLO |
+| `test_storage_role.cpp` | `storage` | The anchor stores what it cannot read, relays to a member it never met, cannot write, rejects a store-key holder posing as a member, rejects uncertified records, replicates to a second anchor |
+| `test_torrent.cpp` | `torrent` | Every member derives the same head key, storage nodes cannot use the transport, and (with `RAAZ_TEST_IPS`) three members syncing through a private DHT |
+
+How the tests are built:
+
+- **`test/helpers.hpp`** gives each test what it needs in one line: `TempDir` (a fresh `/tmp/raaz-test-XXXXXX`, deleted afterwards), `new_vault`, `join_vault`, `new_anchor`, `unrelated_keys`, `entry`, and `sync_pair(a, b)`, which runs one session over a socket pair through a relay thread that counts every byte.
+- **No shared state.** Every test makes its own vaults in its own temporary directory, so tests can run in any order or alone.
+- **No `UTEST_F` fixtures.** utest zero-fills fixture structs with `memset` after constructing them, which is undefined behaviour for C++ members such as `std::filesystem::path`. Tests use plain locals instead.
+- **utest's `ASSERT_*` macros do not depend on `NDEBUG`**, so the tests check the same things in Release builds.
+
+### The DHT test
+
+`torrent.three_members_sync_through_a_private_dht` needs one IP address per node: the DHT ignores loopback, and nodes sharing one IP keep changing their node ids (section 7.6 of [libtorrent](07-libtorrent.md)). Without `RAAZ_TEST_IPS` it is reported as `SKIPPED`.
+
+```bash
+sudo scripts/test-ips.sh add          # adds 192.0.2.11-13 (a reserved test range) to the default interface
+RAAZ_TEST_IPS="192.0.2.11 192.0.2.12 192.0.2.13" ./build/raaz_tests --filter='torrent.*'   # about 20 s
+sudo scripts/test-ips.sh remove
+```
+
+## 10.4 Benchmarks (ubench.h)
+
+```bash
+cmake -S . -B rel -DCMAKE_BUILD_TYPE=Release && cmake --build rel -j
+./rel/raaz_bench                                  # all (about 40 s)
+./rel/raaz_bench --filter='sync.*'                # one group
+./rel/raaz_bench --output=results.csv             # also write a CSV
+```
+
+| File | Group | Benchmarks |
+|---|---|---|
+| `bench_crypto.cpp` | `unlock`, `record`, `handshake` | Argon2id with the production and test presets; seal, open, anchor-side verify, encode+decode; proof MAC |
+| `bench_store.cpp` | `store` | Insert one winning record (one transaction); cached digest; summaries + hash of 1,000 entries; read all 1,000 records |
+| `bench_sync.cpp` | `sync` | Idle session, one changed entry, and member → anchor → member relay, all with real `run_session` calls over a socket pair |
+
+ubench repeats each benchmark until its 95% confidence interval is within 2.5% and reports the mean. Operations under about 2 µs are timed 100 at a time (names ending in `_x100`), because a single run is too short to measure reliably on a shared machine. The `unlock.argon2id_production_preset` benchmark takes about 0.4 s per run, so filter it out while iterating on something else.
+
+Results on one Xeon vCPU, clang 19, Release:
+
+| Benchmark | Mean |
+|---|---|
+| `unlock.argon2id_production_preset` | 380 ms |
+| `record.seal_one_entry` | 31.7 µs |
+| `record.open_one_record` | 81.5 µs |
+| `record.verify_one_record_as_anchor` | 77.6 µs |
+| `store.insert_one_new_record` | 98.5 µs |
+| `store.digest_when_cached_1000_entries_x100` | 107 µs (1.1 µs each) |
+| `store.read_all_1000_records` | 132 µs |
+| `sync.idle_session_1000_entries` | 143 µs |
+| `sync.one_change_1000_entries` | 1.9 ms |
+| `sync.member_to_anchor_to_member_one_change` | 1.3 ms |
+
+Byte counts are tested, not benchmarked: `sync.a_session_between_synced_members_is_idle_and_costs_224_bytes` fails if the idle cost ever changes.
+
+## 10.5 Demos (`scripts/`)
+
+Each demo prints what it does step by step, checks the result, and ends with `All checks passed.` or a list of failures (exit code 1). Daemon logs stay in the working directory it prints at the start.
+
+| Script | What it shows |
+|---|---|
+| `scripts/demo-local.sh` | Three member daemons on one machine in a ring. An entry reaches the others; a delete and a new entry from another device propagate. |
+| `scripts/demo-anchor.sh` | Two members that know only the anchor sync through it. The anchor stores one record, refuses `list`, and relays changes both ways. |
+| `scripts/demo-torrent.sh` | Three member daemons with no TCP peers and no beacon sync through a private DHT and snapshot torrents. Needs `sudo scripts/test-ips.sh add` first, or your own addresses in `IPS="a b c"`. |
+
+All demos use `RAAZ_FAST=1` (cheap Argon2) and `RAAZ_PASSWORD` (no prompt) through `use_test_credentials` in `scripts/lib.sh`. **Never use either outside tests.**
+
+Example output:
+
+```
+== The entry reaches B and C
+   PASS laptop B sees: github
+   PASS laptop C sees: github
+
+== On B: add 'mail' and delete 'github'
+
+== Both changes reach A and C
+   PASS laptop A sees: mail
+   PASS laptop C sees: mail
+
+All checks passed.
+```
+
+## 10.6 What was verified, and where
 
 | Item | Verified in the build sandbox | Still to verify by you |
 |---|---|---|
-| Unit tests 1-11 (ASan + UBSan, and Release) | Yes | Run on your machine |
-| `demo_local.sh`, `demo_anchor.sh` | Yes | Run on your machine |
+| Unit tests (46), Debug with sanitizers and Release, clang 19 and GCC 13 with `-Werror` | Yes | Run on your machine |
+| DHT test with three IPs | Yes | Run on your machine |
+| `demo-local`, `demo-anchor`, `demo-torrent` | Yes (`demo-torrent` 3 of 3 runs) | Run on your machine |
 | Metrics and `/healthz` | Yes (live `curl`) | |
-| `tor_test` (private DHT, 3 IPs) | Yes, 3 of 3 runs | Run on your machine |
-| `demo_torrent.sh` (daemons, private DHT) | Yes | Run on your machine |
-| Public Mainline DHT across real networks | **No** (the sandbox has no internet DHT access) | Section 10.5 |
-| Real laptops on Wi-Fi or a hotspot | No | Section 10.7 |
-| Docker image build | **No** (Docker Hub was blocked) | Section 10.6 |
-| Terraform and cloud-init | Syntax only | Section 10.6 |
+| Public Mainline DHT across real networks | **No** (no internet DHT access in the sandbox) | Section 10.7 |
+| Real laptops on Wi-Fi or a hotspot | No | Section 10.9 |
+| Docker image build | **No** (Docker Hub was blocked); its build steps were run locally with GCC | Section 10.8 |
+| Terraform and cloud-init | Syntax only | Section 10.8 |
 
-## 10.5 Phase 5 on the public DHT (your test)
+## 10.7 Phase 5 on the public DHT (your test)
 
 You need two machines on **different networks** (for example a laptop at home and a VPS, or two phones' hotspots), both with internet access, and the same vault.
 
@@ -94,21 +174,21 @@ If step 3 shows `stored on 0 DHT nodes`, the DHT has not bootstrapped yet: wait 
 
 Check `curl -s 127.0.0.1:9100/metrics | grep raaz_` for `raaz_snapshots_published_total`, `raaz_heads_seen_total` and `raaz_snapshots_ingested_total`.
 
-## 10.6 Phase 4 deployment (your test)
+## 10.8 Phase 4 deployment (your test)
 
 ```bash
-docker build -t raaz:latest .                     # runs test_core during the build
-docker run --rm raaz:latest status                # "cannot unlock": expected with no vault
-mkdir -p deploy/tenants && cd deploy
-sudo ./scripts/add-tenant.sh acme 1 "$(raaz storage-invite 2>/dev/null)"
-curl -s 127.0.0.1:9001/metrics | head; docker inspect --format '{{.State.Health.Status}}' raaz-acme
-raaz daemon --peer 127.0.0.1:7001                 # a member syncing to the containerised anchor
-sudo ./scripts/remove-tenant.sh acme
+docker build -t raaz:latest .                     # builds with -Werror and runs raaz_tests inside
+docker run --rm raaz:latest status                # "cannot unlock": expected, no vault yet
+sudo scripts/anchor/add-tenant.sh acme 1 "$(raaz storage-invite 2>/dev/null)"
+curl -s 127.0.0.1:9001/metrics | head
+docker inspect --format '{{.State.Health.Status}}' raaz-acme
+raaz daemon --peer 127.0.0.1:7001                 # a member syncing with the containerised anchor
+sudo scripts/anchor/remove-tenant.sh acme
 
-cd terraform && terraform init && terraform validate && terraform plan -var ...   # before any apply
+cd deploy/terraform && terraform init && terraform validate && terraform plan -var ...   # before any apply
 ```
 
-## 10.7 The 3-laptop demo
+## 10.9 The 3-laptop demo
 
 Put three laptops on one phone hotspot (university Wi-Fi often isolates clients). Laptop A: `raaz init`, `raaz daemon`. Laptops B and C: `raaz join <invite>` with the same password, then `raaz daemon`. If multicast is blocked, use `--peer <A's IP>:7777`. Then:
 
@@ -117,7 +197,3 @@ Put three laptops on one phone hotspot (university Wi-Fi often isolates clients)
 3. On C: `sqlite3 ~/.raaz/vault.db "select hex(id), lamport, length(wire) from records"`: ciphertext only, equal sizes.
 4. `join` with a wrong password on a fourth machine fails immediately.
 5. Optional: run an anchor on a VPS and show two laptops on different networks syncing through it.
-
-## 10.8 Benchmarks
-
-`bench/bench.cpp` builds only on request: `cmake --build rel --target bench && ./rel/bench` (use a Release build). The measurements in `README.md` and the Assignment 2 appendix came from it: sessions run through a byte-counting proxy over a `socketpair`, CPU from `getrusage`, so network latency is excluded. Re-run it after protocol changes and update the numbers.

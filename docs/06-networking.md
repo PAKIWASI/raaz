@@ -36,7 +36,7 @@ Details of the beacon:
 
 - Only the 8-byte **tag** (a hash of the vault id) is broadcast. A LAN observer learns that someone runs Raaz, not which vault.
 - The 8-byte random **node id** is generated at daemon start. A daemon ignores beacons carrying its own id. Filtering by source IP does not work, because a machine receives its own multicast from its LAN address, not `127.0.0.1`.
-- `SO_REUSEPORT` lets several daemons on one machine share the beacon port (as in `demo_local.sh`).
+- `SO_REUSEPORT` lets several daemons on one machine share the beacon port (as in `scripts/demo-local.sh`).
 - Anchors run with `--no-beacon`: multicast is pointless on a cloud VM.
 
 Known peers are never forgotten during a run. A dead peer costs one failed `connect` per interval.

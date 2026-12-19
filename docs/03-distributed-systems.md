@@ -31,7 +31,7 @@ Two members can edit the same entry without seeing each other's change (concurre
 newer(l1, d1, l2, d2) = (l1 != l2) ? l1 > l2 : d1 > d2      // d = first 8 bytes of the author key
 ```
 
-Higher Lamport version wins; on a tie, the larger device id wins. Because this is a strict total order, the winner of any set of versions is the same no matter what order they arrive in. That property gives convergence. Test 3 in `tests/test_core.cpp` inserts two conflicting records in both orders into two stores and checks the results are byte-identical.
+Higher Lamport version wins; on a tie, the larger device id wins. Because this is a strict total order, the winner of any set of versions is the same no matter what order they arrive in. That property gives convergence. The test `store.merge_result_does_not_depend_on_arrival_order` inserts two conflicting records in both orders into two stores and checks the results are byte-identical.
 
 **Deletes are tombstones.** Deleting an entry writes a new record with `deleted = 1` and a higher version. It wins like any other write, so a deletion propagates and cannot be undone by an old copy arriving later. Tombstones are never garbage-collected yet (see [Roadmap](13-limitations-and-roadmap.md)).
 

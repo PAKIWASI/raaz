@@ -60,4 +60,4 @@ These are stated limits, not oversights:
 
 ## 11.6 Security tests
 
-Tests 2, 6, 7, 9 and 10 in `tests/test_core.cpp` are security tests: tamper rejection, wrong keys, the reflection attack, certificate checks and the storage role. A suggested next step is fuzzing `decode()`, `recv_msg()` and `run_session()` with libFuzzer, since they parse all untrusted input.
+Most of `test/test_record.cpp`, `test/test_sync.cpp` and `test/test_storage_role.cpp` are security tests: tamper rejection, wrong keys, the reflection attack, certificate checks and the storage role. A suggested next step is fuzzing `decode()`, `recv_msg()` and `run_session()` with libFuzzer, since they parse all untrusted input.

@@ -37,11 +37,11 @@ DigitalOcean region
 
 | File | Purpose |
 |---|---|
-| `../Dockerfile` | Multi-stage build on Ubuntu 24.04: compiles, runs `test_core` during the build, ships only the binary, `libsodium23` and `libsqlite3-0`. Runs as user `raaz` (uid 10001) with `/data` as a volume. Default command: storage daemon on 7777, 30 s interval, metrics on 9100, Docker `HEALTHCHECK` on `/healthz`. The image does not include libtorrent: anchors do not use the torrent transport. |
+| `../Dockerfile` | Multi-stage build on Ubuntu 24.04: compiles with `-Werror`, runs `raaz_tests` during the build, ships only the binary, `libsodium23` and `libsqlite3-0`. Runs as user `raaz` (uid 10001) with `/data` as a volume. Default command: storage daemon on 7777, 30 s interval, metrics on 9100, Docker `HEALTHCHECK` on `/healthz`. The image does not include libtorrent: anchors do not use the torrent transport. |
 | `docker-compose.yml` | Example with two tenants: 32 MB memory limit, a quarter of a CPU, read-only root filesystem, sync port published, metrics bound to localhost. |
-| `scripts/add-tenant.sh <name> <index> <invite>` | Runs `anchor-init` in a throwaway container, then starts `raaz-<name>` on ports `7000+index` and `127.0.0.1:9000+index`. |
-| `scripts/remove-tenant.sh <name>` | Stops the container and shreds the tenant's files. |
-| `scripts/move-tenant.sh` | Adds the tenant on a new node. Anchor state is re-derivable: the new container starts empty and resyncs from members within one interval. Then remove it from the old node. |
+| `../scripts/anchor/add-tenant.sh <name> <index> <invite>` | Runs `anchor-init` in a throwaway container, then starts `raaz-<name>` on ports `7000+index` and `127.0.0.1:9000+index`. |
+| `../scripts/anchor/remove-tenant.sh <name>` | Stops the container and shreds the tenant's files. |
+| `../scripts/anchor/move-tenant.sh` | Adds the tenant on a new node. Anchor state is re-derivable: the new container starts empty and resyncs from members within one interval. Then remove it from the old node. |
 | `systemd/raaz-anchor@.service` | Bare-metal alternative: one unit instance per tenant, reading `/etc/raaz/<tenant>.env`. Hardened: `MemoryMax=32M`, `CPUQuota=25%`, `ProtectSystem=strict`, `NoNewPrivileges`, `LimitCORE=0`. |
 | `cloud-init.yaml` | Node bootstrap: installs Docker and ufw, opens only SSH and the tenant port range, clones the repo and builds the image. |
 | `terraform/` | DigitalOcean droplets (`s-1vcpu-1gb` by default), a firewall (SSH from admin CIDRs, 7001-7100 public), `user_data` from cloud-init. Refuses `node_count < 2`. |
@@ -54,7 +54,7 @@ cd deploy/terraform
 terraform init
 terraform apply -var do_token=$DO_TOKEN -var ssh_key_fingerprint=<fp> -var repo_url=https://github.com/<you>/raaz.git
 # on each node, once cloud-init has finished:
-cd /opt/raaz/deploy && sudo ./scripts/add-tenant.sh acme 1 <storage-invite>
+sudo /opt/raaz/scripts/anchor/add-tenant.sh acme 1 <storage-invite>
 ```
 
 ## 8.5 Metrics
@@ -96,13 +96,13 @@ Moving a tenant loses nothing, because the anchor is a cache of state the member
 | Situation | Action |
 |---|---|
 | Container unhealthy | `docker logs raaz-<name>`; `curl 127.0.0.1:<metrics>/metrics`. Restarting is always safe. |
-| Node lost | Re-add its tenants on the surviving node (`move-tenant.sh` with the saved storage invites), then provision a replacement. Members still hold full copies. |
+| Node lost | Re-add its tenants on the surviving node (`scripts/anchor/move-tenant.sh` with the saved storage invites), then provision a replacement. Members still hold full copies. |
 | Tenant reports "not syncing" | Check `raaz_sessions_total{result="proof_failed"}`: the team may have re-created the vault, so the anchor's storage invite is from an old vault. Ask for a new storage invite. |
-| Tenant leaves | `remove-tenant.sh <name>`: shreds ciphertext and the store key. |
+| Tenant leaves | `scripts/anchor/remove-tenant.sh <name>`: shreds ciphertext and the store key. |
 | Upgrade | Build a new image, then replace containers one node at a time. All devices in a vault must run the same protocol version (see section 4.8 of [Sync protocol](04-sync-protocol.md)), so coordinate upgrades with tenants. |
 | Suspected anchor compromise | The attacker gets ciphertext, metadata and the store key: they can impersonate a storage node, but cannot read or forge entries. Rebuild the node; the team should rotate to a new epoch once Phase 6 lands. |
 
 ## 8.8 What has and has not been tested
 
-- Verified here: the storage role (unit test 10 and `demo_anchor.sh`), metrics and health (live `curl`), shell syntax of the scripts, `docker compose config` validation, YAML parsing.
-- **Not yet run:** the Docker image build (Docker Hub was unreachable from the build sandbox), `terraform plan/apply`, and cloud-init on a real droplet. Section 10.6 of [Testing](10-testing.md) lists the commands.
+- Verified here: the storage role (`storage.*` tests and `scripts/demo-anchor.sh`), metrics and health (live `curl`), shell syntax of the scripts, `docker compose config` validation, YAML parsing.
+- **Not yet run:** the Docker image build (Docker Hub was unreachable from the build sandbox), `terraform plan/apply`, and cloud-init on a real droplet. Section 10.8 of [Testing](10-testing.md) lists the commands.

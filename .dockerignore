@@ -1,5 +1,8 @@
-build
+build*
 rel
+gccb
 *.db
 docs
 deploy
+scripts
+.git

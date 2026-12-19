@@ -1,3 +1,9 @@
+# build trees
 build/
+build-*/
 rel/
+gccb/
+# local data
 *.db
+deploy/tenants/
+.cache/

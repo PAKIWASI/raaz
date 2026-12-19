@@ -2,7 +2,7 @@
 
 Phase 5 lets members find and fetch each other's state across the internet with no server and no known addresses. It uses two BitTorrent building blocks through **libtorrent-rasterbar 2.0** (tested with 2.0.10): torrents to move snapshot files, and **BEP 44 mutable items** in the Mainline DHT to publish where the latest snapshot is.
 
-Implementation: `src/tor.hpp` (`TorrentSync`, `torrent_loop`), wired into the daemon in `src/main.cpp`. Tests: `tor_test.cpp`, `demo_torrent.sh`.
+Implementation: `src/tor.hpp` (`TorrentSync`, `torrent_loop`), wired into the daemon in `src/main.cpp`. Tests: `test/test_torrent.cpp`, `scripts/demo-torrent.sh`.
 
 ## 7.1 BitTorrent in five ideas
 
@@ -135,9 +135,9 @@ sig = s.bytes;
 2. **Loopback is ignored.** The DHT does not accept nodes at `127.0.0.1`. Use a LAN address.
 3. **One IP per node.** Several nodes on one IP keep changing their node ids (BEP 42) and leave stale routing entries, so puts time out and the test is flaky. Give each node its own address (`--torrent-bind`), which is also how the real DHT looks:
    ```bash
-   sudo ip addr add 192.0.2.11/24 dev eth0   # and .12, .13 (any free addresses on your LAN)
-   ./build/tor_test 192.0.2.11 192.0.2.12 192.0.2.13
-   IPS="192.0.2.11 192.0.2.12 192.0.2.13" ./demo_torrent.sh
+   sudo scripts/test-ips.sh add          # 192.0.2.11-13 on the default interface
+   RAAZ_TEST_IPS="192.0.2.11 192.0.2.12 192.0.2.13" ./build/raaz_tests --filter='torrent.*'
+   scripts/demo-torrent.sh
    ```
 
 Local mode also disables `dht_restrict_routing_ips`, `dht_restrict_search_ips`, `dht_ignore_dark_internet` and `dht_prefer_verified_node_ids`, and re-adds the configured nodes before every lookup and put, because a node added before its peer was listening is otherwise never retried.
@@ -153,7 +153,7 @@ Local mode also disables `dht_restrict_routing_ips`, `dht_restrict_search_ips`, 
 
 ## 7.8 Testing it on the public DHT
 
-See section 10.5 of [Testing](10-testing.md) for the step-by-step plan: two machines on different networks, `--torrent-port`, `--verbose`, and what each log line means.
+See section 10.7 of [Testing](10-testing.md) for the step-by-step plan: two machines on different networks, `--torrent-port`, `--verbose`, and what each log line means.
 
 ## 7.9 References
 

@@ -1,14 +1,18 @@
-# Raaz anchor / member image. Multi-stage: build with GCC 13 (C++23), ship only the binary and its two libraries.
+# Raaz anchor / member image. Multi-stage: build and test with GCC 13 (C++23), then ship only the
+# binary and its two runtime libraries. libtorrent is not installed, so the image has no torrent
+# transport (anchors do not use it).
 FROM ubuntu:24.04 AS build
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       g++ cmake make pkg-config libsodium-dev libsqlite3-dev ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY CMakeLists.txt ./
 COPY src ./src
-COPY tests ./tests
-COPY tor_test.cpp ./
-RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j --target raaz test_core \
- && ./build/test_core
+COPY test ./test
+COPY bench ./bench
+COPY third_party ./third_party
+RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRAAZ_WARNINGS_AS_ERRORS=ON \
+ && cmake --build build -j --target raaz raaz_tests \
+ && ./build/raaz_tests
 
 FROM ubuntu:24.04
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

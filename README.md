@@ -8,17 +8,37 @@ Peer-to-peer, end-to-end encrypted secret store (SE-315, Track A), in C++23 for 
 
 ```bash
 sudo apt install build-essential cmake pkg-config libsodium-dev libsqlite3-dev libtorrent-rasterbar-dev
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"
+cmake -S . -B build                 # Debug with ASan + UBSan (default); clang++ if found, else g++
 cmake --build build -j
-./build/test_core        # 11 tests: "all core tests passed"
-./demo_local.sh          # 3 members converge on one machine
-./demo_anchor.sh         # 2 members sync only through a storage-only anchor
-# Phase 5 needs one IP per node (the DHT ignores loopback), see docs/10-testing.md:
-./build/tor_test 192.0.2.11 192.0.2.12 192.0.2.13
-IPS="192.0.2.11 192.0.2.12 192.0.2.13" ./demo_torrent.sh
+./build/raaz_tests                  # 46 tests (utest.h), about 4 s
+scripts/demo-local.sh               # 3 members converge on one machine
+scripts/demo-anchor.sh              # 2 members sync only through a storage-only anchor
+scripts/check.sh                    # formatting + -Werror build + tests + demos
+
+# Phase 5 needs one IP per node (the DHT ignores loopback):
+sudo scripts/test-ips.sh add
+RAAZ_TEST_IPS="192.0.2.11 192.0.2.12 192.0.2.13" ./build/raaz_tests --filter='torrent.*'
+scripts/demo-torrent.sh
+
+# Benchmarks (ubench.h), Release build:
+cmake -S . -B rel -DCMAKE_BUILD_TYPE=Release && cmake --build rel -j && ./rel/raaz_bench
 ```
 
-Needs GCC 13+ (`-std=c++23`), libsodium and SQLite 3. libtorrent-rasterbar 2.0 is optional; without it the binary builds without `--torrent-port`.
+Needs GCC 13+ or clang 19+ (for `std::expected`), libsodium and SQLite 3. libtorrent-rasterbar 2.0 is optional; without it the binary builds without `--torrent-port`. Build types: `Debug` (sanitizers), `DebugNoSan` (for gdb/lldb), `Release`. `-DRAAZ_WARNINGS_AS_ERRORS=ON` adds `-Werror`.
+
+## Layout
+
+```
+src/          header-only implementation + main.cpp (CLI and daemon)
+test/         utest.h suite, one file per topic
+bench/        ubench.h benchmarks
+scripts/      demos, checks, formatting, test IPs; scripts/anchor/ for tenant management
+deploy/       Docker Compose, systemd, cloud-init, Terraform, Prometheus
+docs/         theory to implementation
+third_party/  utest.h, ubench.h (vendored, public domain)
+```
+
+Code style: `.clang-format` (run `scripts/format.sh`), editor diagnostics: `.clangd` with clang-tidy.
 
 ## Usage
 
@@ -49,18 +69,16 @@ All options: [docs/12-cli-reference.md](docs/12-cli-reference.md). Deployment: [
 | 6 | Lifecycle: export/import, epoch rotation, destroy, tombstone collection | Planned |
 | 7 | Evaluation: netns load test, churn availability, NAT matrix | Planned |
 
-## Measured (Release build, one Xeon vCPU)
+## Measured (Release, clang 19, one Xeon vCPU, from `./rel/raaz_bench`)
 
 | Measurement | Value |
 |---|---|
 | Record on the wire | 489 B |
-| Seal / open one record | 33.8 µs / 80.6 µs |
-| Idle sync session | 224 B payload, under 1 ms CPU for both ends at 1,000 secrets |
-| Full sync, 1,000 secrets | 291 ms, 541 KB |
-| Argon2id unlock | about 0.4 s, 256 MiB |
+| Seal / open one record | 31.7 µs / 81.5 µs |
+| Idle sync session, 1,000 secrets | 224 B (checked by a test), 143 µs |
+| One changed entry, 1,000 secrets | 1.9 ms |
+| Argon2id unlock | 380 ms, 256 MiB |
 | Daemon memory | about 6 MB resident |
-
-Re-run with `cmake --build rel --target bench && ./rel/bench`.
 
 ## Differences from the Assignment 2 report
 

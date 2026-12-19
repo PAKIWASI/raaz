@@ -80,18 +80,24 @@ common → wire → crypto → record → store → vault → sync → metrics �
 
 The torrent transport is compiled in only when CMake finds libtorrent and `RAAZ_TORRENT` is on (the default). It defines `RAAZ_TORRENT=1` and links `PkgConfig::LT`.
 
-## 9.12 Tests and demos
+## 9.12 Tests, benchmarks and scripts
 
-| File | What it proves |
+| Path | What it holds |
 |---|---|
-| `tests/test_core.cpp` | 11 tests: round trip and padding; wrong key and tampering; order-independent merge; tombstones; socketpair sync; wrong-password join and proof failure; reflection attack; digest idle; certificates; storage role; digest cache sees other connections. `#undef NDEBUG` keeps the asserts active in Release builds. |
-| `tor_test.cpp` | Three members on a private DHT: head publish, lookup, magnet download, merge, then a second round at a higher `seq`. |
-| `demo_local.sh` | Three member daemons converge on one machine, including a delete. |
-| `demo_anchor.sh` | Two members that never connect directly sync through a storage-only anchor, which cannot read what it holds. |
-| `demo_torrent.sh` | Three member daemons sync only through the DHT and torrents: no TCP peers, no beacon. |
+| `test/` | utest.h suite: `main.cpp` (runner), `helpers.hpp` (`TempDir`, vault factories, `sync_pair` with byte counting), one `test_<topic>.cpp` per area. 46 tests. See [Testing](10-testing.md). |
+| `bench/` | ubench.h benchmarks: `main.cpp`, `bench_helpers.hpp`, `bench_crypto.cpp`, `bench_store.cpp`, `bench_sync.cpp`. |
+| `scripts/` | `lib.sh` (shared helpers), `demo-local.sh`, `demo-anchor.sh`, `demo-torrent.sh`, `test-ips.sh`, `format.sh`, `check.sh`, and `anchor/` (add, move, remove tenant). |
+| `third_party/` | utest.h and ubench.h, vendored unmodified (public domain). |
 
-## 9.13 Conventions
+## 9.13 Build
 
+`CMakeLists.txt` defines one interface target, `raaz_deps` (include path `src/`, libsodium, SQLite, threads, and libtorrent plus `RAAZ_TORRENT=1` when available), and three executables that link it: `raaz`, `raaz_tests` and `raaz_bench`. Third-party headers are added as `SYSTEM` includes so the strict warnings apply only to project code. Build types and options are in section 10.1 of [Testing](10-testing.md).
+
+## 9.14 Conventions
+
+- Formatting follows `.clang-format` (LLVM base, 4-space indent, 120 columns, function braces on their own line, aligned declarations). Run `scripts/format.sh`; `scripts/check.sh` fails on unformatted files.
+- `.clangd` points clangd at `build/compile_commands.json` and enables clang-tidy checks in the editor.
+- The build is warning-free under `-Wconversion -Wsign-conversion -Wold-style-cast -Wshadow` and the rest of the set in `CMakeLists.txt`. Casts are explicit and named: `bytes_of`/`chars_of` for byte and text views, `as_sockaddr` for socket addresses, `wire_count` for u32 counts on the wire, `parse_port` for command-line ports.
 - No em dashes, no exceptions for expected failures, no raw `new`.
 - Every untrusted input goes through `Reader` and then `acceptable()`.
 - The DB mutex is never held across network I/O or libtorrent calls that can block.
