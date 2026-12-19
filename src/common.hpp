@@ -14,9 +14,7 @@ namespace raaz {
 using Bytes                   = std::vector<uint8_t>;
 template <size_t N> using Arr = std::array<uint8_t, N>;
 
-// ---------------------------------------------------------------------------
 // Sizes of everything with a fixed length, and names for the arrays that hold them
-// ---------------------------------------------------------------------------
 
 inline constexpr size_t kKeyBytes       = 32;  // symmetric keys, Ed25519 public keys, seeds
 inline constexpr size_t kSecretKeyBytes = 64;  // Ed25519 secret keys (libsodium layout)
@@ -48,9 +46,7 @@ using NodeId    = Arr<kNodeIdBytes>;
 enum class Err : uint8_t { BadPassword, Corrupt, BadSig, Io, Proto, NotFound };
 template <class T> using Result = std::expected<T, Err>;
 
-// ---------------------------------------------------------------------------
 // Byte and text views. Reinterpreting char data as bytes (or back) happens only here.
-// ---------------------------------------------------------------------------
 
 // View text (or any char buffer) as bytes without copying.
 inline auto bytes_of(std::string_view s) -> std::span<const uint8_t>
@@ -86,9 +82,7 @@ inline void log_line(std::string_view line)
     std::cerr << line << '\n';
 }
 
-// ---------------------------------------------------------------------------
 // Hex
-// ---------------------------------------------------------------------------
 
 inline auto hex(std::span<const uint8_t> b) -> std::string
 {

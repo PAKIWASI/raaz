@@ -32,9 +32,7 @@ constexpr const char* kUsage =
     "           [--torrent-port N] [--torrent-bind IP] [--dht-bootstrap host:port]... [--head-interval S]\n"
     "           [--dht-local] [--verbose]\n";
 
-// ---------------------------------------------------------------------------
 // Command line: positional words, options with a value (--port 7777), and flags (--no-beacon)
-// ---------------------------------------------------------------------------
 
 class CommandLine {
     std::vector<std::string> words_;      // everything after argv[0]
@@ -92,9 +90,7 @@ class CommandLine {
     }
 };
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
 
 auto env(const char* name) -> std::optional<std::string>
 {
@@ -173,9 +169,7 @@ auto find_title(Vault& v, const std::string& title) -> std::optional<Id>
     return std::nullopt;
 }
 
-// ---------------------------------------------------------------------------
 // Commands that create a database
-// ---------------------------------------------------------------------------
 
 auto cmd_init_or_join(const CommandLine& cl) -> int
 {
@@ -231,9 +225,7 @@ auto cmd_anchor_init(const CommandLine& cl) -> int
     return 0;
 }
 
-// ---------------------------------------------------------------------------
 // Commands on an unlocked vault
-// ---------------------------------------------------------------------------
 
 auto cmd_status(Vault& v) -> int
 {
@@ -305,9 +297,7 @@ auto cmd_rm(Vault& v, const std::string& title) -> int
     return 0;
 }
 
-// ---------------------------------------------------------------------------
 // The daemon
-// ---------------------------------------------------------------------------
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): a signal handler can only reach globals
 std::atomic<bool> g_quit{false}; // set by SIGINT/SIGTERM
