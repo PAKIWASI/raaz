@@ -50,11 +50,11 @@ raaz storage-invite               # capability for an anchor (cannot decrypt)
 raaz --dir /srv/anc anchor-init <storage-invite>
 raaz status
 raaz daemon [--port N] [--peer host:port]... [--interval S] [--no-beacon]
-            [--metrics-port N] [--metrics-addr IP]
+            [--metrics-port N] [--metrics-addr IP] [--ui-port N]
             [--torrent-port N] [--torrent-bind IP] [--dht-bootstrap host:port]... [--head-interval S]
 ```
 
-All options: [docs/12-cli-reference.md](docs/12-cli-reference.md). Deployment: [deploy/](deploy/) and [docs/08-anchor-operations.md](docs/08-anchor-operations.md).
+All options: [docs/12-cli-reference.md](docs/12-cli-reference.md). Web UI: [docs/14-web-ui.md](docs/14-web-ui.md). Deployment: [deploy/](deploy/) and [docs/08-anchor-operations.md](docs/08-anchor-operations.md).
 
 ## Phases
 
