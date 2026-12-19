@@ -221,7 +221,8 @@ UTEST(web, cookie_exchange_and_logout)
     auto loc = find_header(redir, "Location");
     ASSERT_TRUE(loc.has_value());
     if (loc) {
-        ASSERT_STREQ("/", std::string(*loc).c_str());
+        std::string loc_str(*loc);
+        ASSERT_STREQ("/", loc_str.c_str());
     }
     auto set_cookie = find_header(redir, "Set-Cookie");
     ASSERT_TRUE(set_cookie.has_value());
