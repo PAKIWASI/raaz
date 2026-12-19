@@ -189,7 +189,7 @@ struct TorrentSync {
         lt::add_files(fsr, path.string());
         lt::create_torrent ct(fsr, 0, lt::create_torrent::v1_only);
 #endif
-        lt::error_code     ec;
+        lt::error_code ec;
         lt::set_piece_hashes(ct, path.parent_path().string(), ec);
         if (ec) {
             log_torrent("hashing failed: " + ec.message());
