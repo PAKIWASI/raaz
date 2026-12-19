@@ -1,7 +1,25 @@
 #pragma once
+
+#include "common.hpp"
+#include "crypto.hpp"
+#include "record.hpp"
 #include "store.hpp"
+#include "wire.hpp"
+
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <optional>
+#include <sodium/crypto_generichash.h>
+#include <sodium/crypto_secretbox.h>
+#include <sodium/randombytes.h>
+#include <sodium/utils.h>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+
 namespace raaz {
 enum class Role : uint8_t { Member = 1, Storage = 2 };
 

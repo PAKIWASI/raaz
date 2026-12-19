@@ -4,6 +4,13 @@
 // so callers check ok once after a group of reads.
 #include "common.hpp"
 
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <span>
+#include <string>
+#include <string_view>
+
 namespace raaz {
 
 inline constexpr uint32_t kMaxBlob     = 1U << 24U; // 16 MiB: the largest length-prefixed field we accept

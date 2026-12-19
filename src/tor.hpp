@@ -7,23 +7,49 @@
 //
 // The head key is derived from the vault key, so every member can publish and look up the same head without
 // exchanging keys. seq = sum of winning Lamport versions: it only grows as state merges and survives restarts.
+#include "common.hpp"
 #include "metrics.hpp"
+#include "record.hpp"
+#include "vault.hpp"
+#include "wire.hpp"
+#include <array>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <ios>
+#include <iterator>
 #include <libtorrent/add_torrent_params.hpp>
+#include <libtorrent/alert.hpp>
 #include <libtorrent/alert_types.hpp>
 #include <libtorrent/bencode.hpp>
 #include <libtorrent/create_torrent.hpp>
+#include <libtorrent/entry.hpp>
+#include <libtorrent/error_code.hpp>
 #include <libtorrent/kademlia/ed25519.hpp>
 #include <libtorrent/kademlia/item.hpp>
+#include <libtorrent/kademlia/types.hpp>
 #include <libtorrent/magnet_uri.hpp>
 #include <libtorrent/session.hpp>
+#include <libtorrent/settings_pack.hpp>
+#include <libtorrent/torrent_flags.hpp>
 #include <libtorrent/torrent_info.hpp>
 #include <libtorrent/version.hpp>
 #include <map>
+#include <memory>
 #include <mutex>
-#include <set>
+#include <optional>
+#include <stdexcept>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
+
 namespace raaz {
 namespace fs                                = std::filesystem;
 inline constexpr std::string_view kHeadSalt = "raaz-head";
@@ -151,9 +177,9 @@ struct TorrentSync {
         Writer       w;
         std::string  name;
         {
-            std::lock_guard l(*lock_);
+            std::scoped_lock l(*lock_);
             d   = vault_->st.digest();
-            seq = std::int64_t(vault_->st.lamport_sum());
+            seq = static_cast<std::int64_t>(vault_->st.lamport_sum());
             if (published_digest && *published_digest == d) {
                 bool refresh = std::chrono::steady_clock::now() - last_put > kHeadRefresh;
                 if ((put_failed || refresh) && !published_ih.empty() && should_put(published_seq, published_ih)) {
@@ -198,7 +224,7 @@ struct TorrentSync {
         std::vector<char> buf;
         lt::bencode(std::back_inserter(buf), ct.generate());
         lt::add_torrent_params p;
-        p.ti = std::make_shared<lt::torrent_info>(buf.data(), int(buf.size()), ec);
+        p.ti = std::make_shared<lt::torrent_info>(buf.data(), static_cast<int>(buf.size()), ec);
         if (ec) {
             log_torrent("torrent info: " + ec.message());
             return;
@@ -232,7 +258,7 @@ struct TorrentSync {
         ses.dht_put_item(
             pk,
             [ihb, seq, pkc, skc](lt::entry& e, std::array<char, kSignatureBytes>& sig, std::int64_t& s,
-                                 std::string const& salt) {
+                                 std::string const& salt) -> void {
                 e       = lt::entry(lt::entry::dictionary_t);
                 e["v"]  = 1;
                 e["ih"] = std::string(ihb.begin(), ihb.end());
@@ -351,7 +377,7 @@ struct TorrentSync {
             if (!r || !acceptable(*r, vault_->keys)) {
                 continue; // verify signature, certificate and decrypt outside the lock
             }
-            std::lock_guard l(*lock_);
+            std::scoped_lock l(*lock_);
             if (vault_->st.put_if_newer(*r)) {
                 m++;
             }

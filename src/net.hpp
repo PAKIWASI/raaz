@@ -1,16 +1,36 @@
 #pragma once
+
+#include "common.hpp"
 #include "metrics.hpp"
+#include "sync.hpp"
+#include "vault.hpp"
+#include "wire.hpp"
+
 #include <algorithm>
 #include <arpa/inet.h>
-#include <atomic>
+#include <array>
+#include <asm-generic/socket.h>
+#include <bits/types/struct_timeval.h>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <format>
 #include <map>
 #include <mutex>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <optional>
 #include <set>
-#include <thread>
+#include <span>
+#include <stop_token>
+#include <string>
+#include <string_view>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <unistd.h>
+#include <utility>
+#include <vector>
+
 namespace raaz {
 inline constexpr const char* kGroup      = "239.255.42.99";
 inline constexpr uint16_t    kBeaconPort = 42999;
@@ -26,12 +46,12 @@ struct Peers {
 
     void add(const std::string& ip, uint16_t port)
     {
-        std::lock_guard l(m);
+        std::scoped_lock l(m);
         map[ip + ":" + std::to_string(port)] = {ip, port};
     }
     auto list() -> std::vector<std::pair<std::string, uint16_t>>
     {
-        std::lock_guard                               l(m);
+        std::scoped_lock                              l(m);
         std::vector<std::pair<std::string, uint16_t>> v;
         v.reserve(map.size());
         for (const auto& [key, addr] : map) {
@@ -48,7 +68,7 @@ struct ProofLog {
 
     void report(const std::string& who)
     {
-        std::lock_guard l(m);
+        std::scoped_lock l(m);
         if (seen.insert(who).second) {
             log_line(std::format("[sync] proof failed with {}: same vault, different password on one side", who));
         }

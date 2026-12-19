@@ -1,11 +1,20 @@
 #pragma once
 // SQLite storage: one `meta` key/value table and one `records` table holding the winning record per entry id.
 // One Store = one SQLite connection. Not thread-safe by itself: the daemon guards it with a mutex.
+#include "common.hpp"
 #include "record.hpp"
+#include "wire.hpp"
+
+#include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <sodium/crypto_generichash.h>
+#include <span>
 #include <sqlite3.h>
 #include <stdexcept>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace raaz {
 

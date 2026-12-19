@@ -1,16 +1,28 @@
 #pragma once
 // Prometheus text metrics + health check over a tiny blocking HTTP server (GET /metrics, GET /healthz).
+#include "common.hpp"
 #include "sync.hpp"
+#include "vault.hpp"
+
 #include <arpa/inet.h>
+#include <array>
+#include <asm-generic/socket.h>
 #include <atomic>
+#include <bits/types/struct_timeval.h>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <format>
 #include <functional>
 #include <mutex>
 #include <netinet/in.h>
 #include <stop_token>
 #include <string>
-#include <thread>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+
 namespace raaz {
 struct Metrics {
     std::atomic<uint64_t> sessions_ok{0}, sessions_idle{0}, proof_fail{0}, proto_err{0};
@@ -40,12 +52,13 @@ inline auto render_metrics(Metrics& m, Vault& v, std::mutex& dbm, size_t peers) 
     uint64_t count = 0;
     uint64_t lam   = 0;
     {
-        std::lock_guard l(dbm);
+        std::scoped_lock l(dbm);
         count = v.st.count();
         lam   = v.st.max_lamport();
     }
     std::string s;
-    auto g = [&](const char* name, const char* help, const char* type, auto val, const std::string& labels = "") {
+    auto        g = [&](const char* name, const char* help, const char* type, auto val,
+                        const std::string& labels = "") -> auto {
         s += std::format("# HELP {} {}\n# TYPE {} {}\n{}{} {}\n", name, help, name, type, name, labels, val);
     };
     g("raaz_info", "Node identity", "gauge", 1,

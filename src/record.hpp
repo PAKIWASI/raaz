@@ -1,6 +1,19 @@
 #pragma once
+
+#include "common.hpp"
 #include "crypto.hpp"
 #include "wire.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <sodium/crypto_aead_xchacha20poly1305.h>
+#include <sodium/crypto_sign.h>
+#include <sodium/randombytes.h>
+#include <sodium/utils.h>
+#include <span>
+#include <string>
+
 namespace raaz {
 struct Entry {
     std::string title;

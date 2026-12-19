@@ -55,11 +55,13 @@ inline auto join_vault(Vault& owner, const std::string& path) -> Vault
 // A typical entry: a CI token with a URL (pads to 256 bytes, 489 bytes on the wire).
 inline auto ci_token(const std::string& title) -> Entry
 {
-    return Entry{.title = title,
-                 .user  = "ci-bot",
-                 .pass  = "ghp_0123456789abcdefghijklmnopqrstuvwxyz",
-                 .url   = "https://github.com",
-                 .notes = "",};
+    return Entry{
+        .title = title,
+        .user  = "ci-bot",
+        .pass  = "ghp_0123456789abcdefghijklmnopqrstuvwxyz",
+        .url   = "https://github.com",
+        .notes = "",
+    };
 }
 
 inline void fill(Vault& v, int entries)

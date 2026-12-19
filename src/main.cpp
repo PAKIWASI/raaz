@@ -1,14 +1,42 @@
+//
 // raaz: command-line interface and sync daemon.
+//
+#include "common.hpp"
+#include "metrics.hpp"
 #include "net.hpp"
+#include "record.hpp"
+#include "sync.hpp"
+#include "vault.hpp"
+#include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <csignal>
+#include <cstdint>
 #include <cstdlib>
+#include <exception>
+#include <expected>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <sodium/core.h>
+#include <sodium/randombytes.h>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <termios.h>
+#include <thread>
+#include <unistd.h>
+#include <vector>
+
 #ifdef RAAZ_TORRENT
 #include "tor.hpp"
 #endif
+
 using namespace raaz;
 
 namespace {

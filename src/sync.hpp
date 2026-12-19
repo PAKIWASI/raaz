@@ -1,12 +1,29 @@
 #pragma once
+
+#include "common.hpp"
+#include "record.hpp"
+#include "store.hpp"
 #include "vault.hpp"
+#include "wire.hpp"
+
 #include <algorithm>
-#include <functional>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <map>
 #include <mutex>
+#include <optional>
+#include <sodium/crypto_auth.h>
+#include <sodium/randombytes.h>
+#include <sodium/utils.h>
+#include <span>
 #include <stdexcept>
 #include <sys/socket.h>
+#include <sys/types.h>
 #include <unistd.h>
+#include <vector>
+
 namespace raaz {
 // POSIX socket calls take sockaddr*; this is the one place that cast happens.
 template <class T> auto as_sockaddr(T* a) -> sockaddr*
@@ -126,7 +143,7 @@ struct SyncStats {
 inline auto run_session(int fd, Vault& v, bool initiator, std::mutex& dbm) -> Result<SyncStats>
 {
     auto db = [&](auto f) {
-        std::lock_guard l(dbm);
+        std::scoped_lock l(dbm);
         return f();
     };
     auto step = [&](Msg t, const Bytes& out, Msg expect) -> std::optional<Bytes> {
@@ -145,10 +162,10 @@ inline auto run_session(int fd, Vault& v, bool initiator, std::mutex& dbm) -> Re
         }
         return in;
     };
-    auto       fail = [](Err e) { return std::unexpected(e); };
+    auto       fail = [](Err e) -> std::unexpected<raaz::Err> { return std::unexpected(e); };
     const auto tag  = v.tag();
     // 1. HELLO: tag (which vault) + claimed role + fresh nonce
-    const auto myrole = uint8_t(v.role);
+    const auto myrole = static_cast<uint8_t>(v.role);
     Nonce      mynonce{};
     randombytes_buf(mynonce.data(), mynonce.size());
     Writer h;
@@ -163,15 +180,17 @@ inline auto run_session(int fd, Vault& v, bool initiator, std::mutex& dbm) -> Re
     auto    ptag   = hr.arr<kTagBytes>();
     uint8_t prole  = hr.u8();
     auto    pnonce = hr.arr<kNonceBytes>();
-    if (!hr.ok || ptag != tag || (prole != uint8_t(Role::Member) && prole != uint8_t(Role::Storage))) {
+    if (!hr.ok || ptag != tag ||
+        (prole != static_cast<uint8_t>(Role::Member) && prole != static_cast<uint8_t>(Role::Storage))) {
         return fail(Err::Proto);
     }
     // Member <-> member sessions use the auth key. Any session with a storage node uses the store key,
     // which members can derive and storage nodes are given. A store-key holder claiming "member" fails here.
-    const bool    storage_session = myrole == uint8_t(Role::Storage) || prole == uint8_t(Role::Storage);
-    const auto&   pkey            = storage_session ? v.keys.store : v.keys.auth;
-    const uint8_t role_init       = initiator ? myrole : prole;
-    const uint8_t role_resp       = initiator ? prole : myrole;
+    const bool storage_session =
+        myrole == static_cast<uint8_t>(Role::Storage) || prole == static_cast<uint8_t>(Role::Storage);
+    const auto&   pkey      = storage_session ? v.keys.store : v.keys.auth;
+    const uint8_t role_init = initiator ? myrole : prole;
+    const uint8_t role_resp = initiator ? prole : myrole;
     // 2. PROOF: transcript-bound MAC under auth (member-member) or store (any storage node involved)
     const auto& n_init   = initiator ? mynonce : pnonce;
     const auto& n_resp   = initiator ? pnonce : mynonce;
@@ -185,7 +204,7 @@ inline auto run_session(int fd, Vault& v, bool initiator, std::mutex& dbm) -> Re
         return fail(Err::BadPassword);
     }
     // 3. DIGEST: if both stores hold the same winners, stop here (idle session is ~1 KB on the wire)
-    auto dg = db([&] { return v.st.digest(); });
+    auto dg = db([&] -> Digest { return v.st.digest(); });
     auto pd = step(DIGEST, Bytes(dg.begin(), dg.end()), DIGEST);
     if (!pd || pd->size() != kDigestBytes) {
         return fail(Err::Proto);
@@ -196,7 +215,7 @@ inline auto run_session(int fd, Vault& v, bool initiator, std::mutex& dbm) -> Re
         return st;
     }
     // 4. SUMMARY exchange (snapshot our summaries under one short lock)
-    auto                  mine = db([&] { return v.st.summaries(); });
+    auto                  mine = db([&] -> std::vector<Summary> { return v.st.summaries(); });
     std::map<Id, Summary> have;
     Writer                sw;
     sw.u32(wire_count(mine.size()));
@@ -240,7 +259,7 @@ inline auto run_session(int fd, Vault& v, bool initiator, std::mutex& dbm) -> Re
     std::vector<Bytes> out;
     for (uint32_t i = 0; i < wn && wr.ok; i++) {
         auto id = wr.arr<kIdBytes>();
-        if (auto r = db([&] { return v.st.get(id); })) {
+        if (auto r = db([&] -> std::optional<Record> { return v.st.get(id); })) {
             out.push_back(encode(*r));
         }
     }
@@ -261,7 +280,7 @@ inline auto run_session(int fd, Vault& v, bool initiator, std::mutex& dbm) -> Re
     for (uint32_t i = 0; i < rn && rr.ok; i++) {
         auto b = rr.blob();
         auto r = decode(b);
-        if (r && acceptable(*r, v.keys) && db([&] { return v.st.put_if_newer(*r); })) {
+        if (r && acceptable(*r, v.keys) && db([&] -> bool { return v.st.put_if_newer(*r); })) {
             st.received++;
         }
     }

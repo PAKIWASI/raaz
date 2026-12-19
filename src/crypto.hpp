@@ -1,7 +1,20 @@
 #pragma once
+
 #include "common.hpp"
+
+#include <cstdint>
+#include <expected>
 #include <sodium.h>
+#include <sodium/crypto_kdf.h>
+#include <sodium/crypto_pwhash.h>
+#include <sodium/crypto_secretbox.h>
+#include <sodium/crypto_sign.h>
+#include <sodium/randombytes.h>
+#include <sodium/utils.h>
+#include <span>
 #include <stdexcept>
+#include <string_view>
+
 namespace raaz {
 // Key hierarchy
 //   password + salt --Argon2id--> account master --kdf--> wrap  (unwraps the vault key)

@@ -1,6 +1,18 @@
 // The sync protocol between members (src/sync.hpp).
+#include "common.hpp"
 #include "helpers.hpp"
+#include "record.hpp"
+#include "sync.hpp"
 #include "utest.h"
+#include "vault.hpp"
+#include "wire.hpp"
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <mutex>
+#include <sodium/randombytes.h>
+#include <sys/socket.h>
+#include <thread>
 
 using namespace raaz;
 using namespace raaz::test;
@@ -122,8 +134,8 @@ UTEST(sync, a_reflected_proof_is_rejected)
 
     Nonce attacker_nonce{};
     randombytes_buf(attacker_nonce.data(), attacker_nonce.size());
-    send_msg(s1.first(), HELLO, hello(attacker_nonce));
-    auto victim_hello = recv_msg(s1.first(), HELLO);
+    send_msg(s1.first(), Msg::HELLO, hello(attacker_nonce));
+    auto victim_hello = recv_msg(s1.first(), Msg::HELLO);
     ASSERT_TRUE(victim_hello.has_value());
     Reader r{.s = *victim_hello};
     r.arr<kTagBytes>();                        // vault tag, unused here
@@ -136,13 +148,13 @@ UTEST(sync, a_reflected_proof_is_rejected)
     Result<SyncStats> victim_as_initiator = std::unexpected(Err::Proto);
     std::jthread      session2([&] { victim_as_initiator = run_session(s2.first(), victim, true, victim_lock); });
 
-    recv_msg(s2.second(), HELLO);
-    send_msg(s2.second(), HELLO, hello(victim_nonce));
-    auto borrowed_proof = recv_msg(s2.second(), PROOF);
+    recv_msg(s2.second(), Msg::HELLO);
+    send_msg(s2.second(), Msg::HELLO, hello(victim_nonce));
+    auto borrowed_proof = recv_msg(s2.second(), Msg::PROOF);
     ASSERT_TRUE(borrowed_proof.has_value());
 
     // Replay it into session 1.
-    send_msg(s1.first(), PROOF, *borrowed_proof);
+    send_msg(s1.first(), Msg::PROOF, *borrowed_proof);
     session1.join();
 
     ASSERT_FALSE(victim_as_responder.has_value());
