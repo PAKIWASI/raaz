@@ -20,6 +20,7 @@
 #include <libtorrent/magnet_uri.hpp>
 #include <libtorrent/session.hpp>
 #include <libtorrent/torrent_info.hpp>
+#include <libtorrent/version.hpp>
 #include <map>
 #include <mutex>
 #include <set>
@@ -180,9 +181,14 @@ struct TorrentSync {
             auto          text = chars_of(w.b);
             f.write(text.data(), static_cast<std::streamsize>(text.size()));
         }
+#if LIBTORRENT_VERSION_NUM >= 20100
+        auto               files = lt::list_files(path.string());
+        lt::create_torrent ct(std::move(files), 0, lt::create_torrent::v1_only);
+#else
         lt::file_storage fsr;
         lt::add_files(fsr, path.string());
         lt::create_torrent ct(fsr, 0, lt::create_torrent::v1_only);
+#endif
         lt::error_code     ec;
         lt::set_piece_hashes(ct, path.parent_path().string(), ec);
         if (ec) {
