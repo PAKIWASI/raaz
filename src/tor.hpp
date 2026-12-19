@@ -240,6 +240,10 @@ struct TorrentSync {
         published_digest = d;
         published_seq    = seq;
         published_ih     = ih;
+        if (seq > best_seen_seq) {
+            best_seen_seq = seq;
+            best_seen_ih  = ih;
+        }
         put_head(ih, seq);
         if (met != nullptr) {
             met->snapshots_published++;
@@ -297,7 +301,10 @@ struct TorrentSync {
                 if (met != nullptr) {
                     met->heads_seen++;
                 }
-                if (m->seq <= best_seen_seq && hexih == best_seen_ih) {
+                if (m->seq < best_seen_seq || m->seq < published_seq) {
+                    continue;
+                }
+                if (m->seq == best_seen_seq && hexih == best_seen_ih) {
                     continue;
                 }
                 if (m->seq > best_seen_seq) {
