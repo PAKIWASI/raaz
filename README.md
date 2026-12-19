@@ -7,7 +7,7 @@ Peer-to-peer, end-to-end encrypted secret store (SE-315, Track A), in C++23 for 
 ## Build and test
 
 ```bash
-sudo apt install build-essential cmake pkg-config libsodium-dev libsqlite3-dev libtorrent-rasterbar-dev
+sudo apt install build-essential cmake pkg-config libsodium-dev libsqlite3-dev libtorrent-rasterbar-dev libboost-dev
 cmake -S . -B build                 # Debug with ASan + UBSan (default); clang++ if found, else g++
 cmake --build build -j
 ./build/raaz_tests                  # 46 tests (utest.h), about 4 s

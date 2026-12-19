@@ -35,8 +35,8 @@ endif()
 
 
 # Dependencies (system packages, found through pkg-config)
-#   Debian/Ubuntu: libsodium-dev libsqlite3-dev libtorrent-rasterbar-dev
-#   Arch:          libsodium sqlite libtorrent-rasterbar
+#   Debian/Ubuntu: libsodium-dev libsqlite3-dev libtorrent-rasterbar-dev libboost-dev
+#   Arch/Artix:    libsodium sqlite libtorrent-rasterbar boost
 find_package(PkgConfig REQUIRED)
 find_package(Threads REQUIRED)
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)

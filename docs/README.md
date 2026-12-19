@@ -24,8 +24,9 @@ These documents go from theory to implementation. Each one stands alone, but the
 ## Quick start
 
 ```bash
-sudo apt install build-essential cmake pkg-config libsodium-dev libsqlite3-dev libtorrent-rasterbar-dev
-cmake -S . -B build && cmake --build build -j
+sudo apt install build-essential cmake pkg-config libsodium-dev libsqlite3-dev libtorrent-rasterbar-dev libboost-dev
+# On Arch/Artix: libsodium sqlite libtorrent-rasterbar boost
+cmake -S . -B build && cmake --build build -j   # pass -DRAAZ_TORRENT=OFF to skip libtorrent
 ./build/raaz_tests                 # 46 tests (utest.h)
 scripts/demo-local.sh              # 3 members on one machine
 scripts/demo-anchor.sh             # 2 members through a storage-only anchor

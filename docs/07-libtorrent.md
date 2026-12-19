@@ -1,6 +1,6 @@
 # 7. libtorrent and the DHT
 
-Phase 5 lets members find and fetch each other's state across the internet with no server and no known addresses. It uses two BitTorrent building blocks through **libtorrent-rasterbar 2.0** (tested with 2.0.10): torrents to move snapshot files, and **BEP 44 mutable items** in the Mainline DHT to publish where the latest snapshot is.
+Phase 5 lets members find and fetch each other's state across the internet with no server and no known addresses. It uses two BitTorrent building blocks through **libtorrent-rasterbar 2.0/2.1** (tested with 2.0.10 and 2.1): torrents to move snapshot files, and **BEP 44 mutable items** in the Mainline DHT to publish where the latest snapshot is.
 
 Implementation: `src/tor.hpp` (`TorrentSync`, `torrent_loop`), wired into the daemon in `src/main.cpp`. Tests: `test/test_torrent.cpp`, `scripts/demo-torrent.sh`.
 
@@ -61,7 +61,7 @@ Why these choices:
 
 1. Under the DB lock: read the digest and `seq`. If the digest equals the last published one, do nothing (or re-put the same head if it is 30 minutes old or the last put failed). If `seq` is not above the best head already seen, do nothing: someone has published an equal or newer state.
 2. Write all records to `snaps/snap-<seq>-<device>.raaz` (format in section 5.8 of [Storage](05-storage-and-records.md)).
-3. Build a v1 torrent: `add_files`, `create_torrent(fs, 0, v1_only)`, `set_piece_hashes`, `generate`, `bencode`.
+3. Build a v1 torrent: `list_files` + `create_torrent(files, 0, v1_only)` on libtorrent 2.1+ (or `add_files` + `create_torrent(fs, 0, v1_only)` on 2.0.x, guarded by `LIBTORRENT_VERSION_NUM >= 20100`), then `set_piece_hashes`, `generate`, `bencode`.
 4. Add it with `torrent_flags::seed_mode` (the file was just written, so skip re-hashing) and remove our previous snapshot torrent (deleting its file).
 5. `put_head(infohash, seq)`.
 
@@ -99,8 +99,13 @@ In 2.0 the DHT is configured through `settings_pack` (the old `dht_settings` str
 
 **Creating a torrent.**
 ```cpp
+#if LIBTORRENT_VERSION_NUM >= 20100
+auto               files = lt::list_files(path);
+lt::create_torrent ct(std::move(files), 0, lt::create_torrent::v1_only);
+#else
 lt::file_storage fs; lt::add_files(fs, path);
 lt::create_torrent ct(fs, 0, lt::create_torrent::v1_only);   // 0 = automatic piece size
+#endif
 lt::set_piece_hashes(ct, parent_dir, ec);                    // reads the file, hashes pieces
 std::vector<char> buf; lt::bencode(std::back_inserter(buf), ct.generate());
 auto ti = std::make_shared<lt::torrent_info>(buf.data(), int(buf.size()), ec);

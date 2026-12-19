@@ -78,7 +78,7 @@ common → wire → crypto → record → store → vault → sync → metrics �
 3. Storage nodes may only run `status` and `daemon`.
 4. `daemon` starts the threads described in section 6.1 of [Networking](06-networking.md), then runs the outbound sync loop until SIGINT or SIGTERM.
 
-The torrent transport is compiled in only when CMake finds libtorrent and `RAAZ_TORRENT` is on (the default). It defines `RAAZ_TORRENT=1` and links `PkgConfig::LT`.
+The torrent transport is compiled in only when CMake finds libtorrent and `RAAZ_TORRENT` is on (the default). It defines `RAAZ_TORRENT=1` and links `PkgConfig::LIBTORRENT`.
 
 ## 9.12 Tests, benchmarks and scripts
 
