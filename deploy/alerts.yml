@@ -1,0 +1,14 @@
+groups:
+  - name: raaz
+    rules:
+      - alert: RaazTenantStale
+        expr: time() - raaz_last_sync_success_timestamp_seconds > 600 and raaz_peers > 0
+        for: 5m
+        annotations: { summary: "Tenant {{ $labels.instance }} has not synced for 10 minutes" }
+      - alert: RaazProofFailures
+        expr: increase(raaz_sessions_total{result="proof_failed"}[15m]) > 20
+        annotations: { summary: "Many failed proofs on {{ $labels.instance }}: wrong password or probing" }
+      - alert: RaazNodeMemoryHigh
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.70
+        for: 5m
+        annotations: { summary: "Anchor node memory above 70%: scale out" }

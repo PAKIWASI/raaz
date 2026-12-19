@@ -1,0 +1,5 @@
+build
+rel
+*.db
+docs
+deploy

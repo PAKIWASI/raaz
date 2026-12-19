@@ -1,0 +1,6 @@
+# Scrape every tenant container's metrics port on each anchor node (run Prometheus on the node or over a tunnel).
+scrape_configs:
+  - job_name: raaz
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["127.0.0.1:9001", "127.0.0.1:9002"]
