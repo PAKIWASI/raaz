@@ -1,6 +1,10 @@
 // Cryptographic costs per operation: unlocking a vault, sealing and opening records, proofs.
 #include "bench_helpers.hpp"
+#include "common.hpp"
+#include "crypto.hpp"
+#include "record.hpp"
 #include "ubench.h"
+#include "vault.hpp"
 
 using namespace raaz;
 using namespace raaz::bench;

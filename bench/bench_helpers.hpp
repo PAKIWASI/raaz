@@ -1,9 +1,16 @@
 #pragma once
 // Small helpers shared by the benchmarks: a self-deleting temp directory and ready-made vaults.
+#include "common.hpp"
+#include "record.hpp"
 #include "sync.hpp"
+#include "vault.hpp"
+#include <expected>
 #include <filesystem>
 #include <mutex>
+#include <stdexcept>
+#include <string>
 #include <sys/socket.h>
+#include <system_error>
 #include <thread>
 
 namespace raaz::bench {
@@ -52,7 +59,7 @@ inline auto ci_token(const std::string& title) -> Entry
                  .user  = "ci-bot",
                  .pass  = "ghp_0123456789abcdefghijklmnopqrstuvwxyz",
                  .url   = "https://github.com",
-                 .notes = ""};
+                 .notes = "",};
 }
 
 inline void fill(Vault& v, int entries)
@@ -71,7 +78,7 @@ inline void sync_once(Vault& a, Vault& b)
     Result<SyncStats> initiated = std::unexpected(Err::Proto);
     Result<SyncStats> responded = std::unexpected(Err::Proto);
     {
-        std::jthread initiator([&] { initiated = run_session(fds.first(), a, true, a_lock); });
+        std::jthread initiator([&] -> void { initiated = run_session(fds.first(), a, true, a_lock); });
         responded = run_session(fds.second(), b, false, b_lock);
     }
     if (!initiated || !responded) {
