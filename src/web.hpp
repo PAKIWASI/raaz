@@ -30,59 +30,59 @@
 
 namespace raaz {
 
-inline constexpr size_t      kUiTokenBytes        = 32;
-inline constexpr size_t      kCspNonceBytes       = 16;
-inline constexpr int         kUiHttpTimeoutSecs   = 5;
-inline constexpr size_t      kMaxHttpHeaderBytes  = 8192;
-inline constexpr size_t      kMaxHttpBodyBytes    = 65536;
-inline constexpr size_t      kMaxHttpHeaders      = 64;
-inline constexpr size_t      kMaxJsonStringBytes  = 65536;
-inline constexpr size_t      kRecvChunkBytes      = 4096;
-inline constexpr size_t      kUnicodeEscapeDigits = 4;
-inline constexpr size_t      kHeaderSepBytes      = 4;
-inline constexpr unsigned    kAsciiCtrlEnd        = 0x20U;
-inline constexpr unsigned    kAsciiDel            = 0x7FU;
-inline constexpr unsigned    kAsciiLowerBit       = 0x20U;
-inline constexpr unsigned    kNibbleMask          = 0x0FU;
-inline constexpr unsigned    kNibbleShift         = 4U;
-inline constexpr int         kHexBase             = 10;
-inline constexpr unsigned    kHexRadix            = 16U;
-inline constexpr unsigned    kUtf8Max1            = 0x7FU;
-inline constexpr unsigned    kUtf8Max2            = 0x7FFU;
-inline constexpr unsigned    kUtf8Max3            = 0xFFFFU;
-inline constexpr unsigned    kUtf8Max4            = 0x10FFFFU;
-inline constexpr unsigned    kUtf8Lead2           = 0xC0U;
-inline constexpr unsigned    kUtf8Lead3           = 0xE0U;
-inline constexpr unsigned    kUtf8Lead4           = 0xF0U;
-inline constexpr unsigned    kUtf8Cont            = 0x80U;
-inline constexpr unsigned    kUtf8ContMask        = 0x3FU;
-inline constexpr unsigned    kUtf8Shift1          = 6U;
-inline constexpr unsigned    kUtf8Shift2          = 12U;
-inline constexpr unsigned    kUtf8Shift3          = 18U;
-inline constexpr unsigned    kSurrogateHighStart  = 0xD800U;
-inline constexpr unsigned    kSurrogateHighEnd    = 0xDBFFU;
-inline constexpr unsigned    kSurrogateLowStart   = 0xDC00U;
-inline constexpr unsigned    kSurrogateLowEnd     = 0xDFFFU;
-inline constexpr unsigned    kSurrogateBase       = 0x10000U;
-inline constexpr unsigned    kSurrogateShift      = 10U;
-inline constexpr unsigned    kSurrogateMask       = 0x3FFU;
-inline constexpr int         kHttpOk              = 200;
-inline constexpr int         kHttpCreated         = 201;
-inline constexpr int         kHttpSeeOther        = 303;
-inline constexpr int         kHttpBadRequest      = 400;
-inline constexpr int         kHttpUnauthorized    = 401;
-inline constexpr int         kHttpForbidden       = 403;
-inline constexpr int         kHttpNotFound        = 404;
-inline constexpr int         kHttpMethodNotAllow  = 405;
-inline constexpr int         kHttpPayloadTooLarge = 413;
-inline constexpr int         kHttpHeadersTooLarge = 431;
-inline constexpr int         kHttpNotImplemented  = 501;
-inline constexpr int         kDecBase             = 10;
-inline constexpr std::string_view kCookieName     = "raaz_session";
-inline constexpr std::string_view kBearerPrefix   = "Bearer ";
-inline constexpr std::string_view kCspPlaceholder = "{{CSP_NONCE}}";
-inline constexpr std::string_view kEntriesPrefix  = "/api/entries/";
-inline constexpr std::string_view kTokenParam     = "token=";
+inline constexpr size_t           kUiTokenBytes        = 32;
+inline constexpr size_t           kCspNonceBytes       = 16;
+inline constexpr int              kUiHttpTimeoutSecs   = 5;
+inline constexpr size_t           kMaxHttpHeaderBytes  = 8192;
+inline constexpr size_t           kMaxHttpBodyBytes    = 65536;
+inline constexpr size_t           kMaxHttpHeaders      = 64;
+inline constexpr size_t           kMaxJsonStringBytes  = 65536;
+inline constexpr size_t           kRecvChunkBytes      = 4096;
+inline constexpr size_t           kUnicodeEscapeDigits = 4;
+inline constexpr size_t           kHeaderSepBytes      = 4;
+inline constexpr unsigned         kAsciiCtrlEnd        = 0x20U;
+inline constexpr unsigned         kAsciiDel            = 0x7FU;
+inline constexpr unsigned         kAsciiLowerBit       = 0x20U;
+inline constexpr unsigned         kNibbleMask          = 0x0FU;
+inline constexpr unsigned         kNibbleShift         = 4U;
+inline constexpr int              kHexBase             = 10;
+inline constexpr unsigned         kHexRadix            = 16U;
+inline constexpr unsigned         kUtf8Max1            = 0x7FU;
+inline constexpr unsigned         kUtf8Max2            = 0x7FFU;
+inline constexpr unsigned         kUtf8Max3            = 0xFFFFU;
+inline constexpr unsigned         kUtf8Max4            = 0x10FFFFU;
+inline constexpr unsigned         kUtf8Lead2           = 0xC0U;
+inline constexpr unsigned         kUtf8Lead3           = 0xE0U;
+inline constexpr unsigned         kUtf8Lead4           = 0xF0U;
+inline constexpr unsigned         kUtf8Cont            = 0x80U;
+inline constexpr unsigned         kUtf8ContMask        = 0x3FU;
+inline constexpr unsigned         kUtf8Shift1          = 6U;
+inline constexpr unsigned         kUtf8Shift2          = 12U;
+inline constexpr unsigned         kUtf8Shift3          = 18U;
+inline constexpr unsigned         kSurrogateHighStart  = 0xD800U;
+inline constexpr unsigned         kSurrogateHighEnd    = 0xDBFFU;
+inline constexpr unsigned         kSurrogateLowStart   = 0xDC00U;
+inline constexpr unsigned         kSurrogateLowEnd     = 0xDFFFU;
+inline constexpr unsigned         kSurrogateBase       = 0x10000U;
+inline constexpr unsigned         kSurrogateShift      = 10U;
+inline constexpr unsigned         kSurrogateMask       = 0x3FFU;
+inline constexpr int              kHttpOk              = 200;
+inline constexpr int              kHttpCreated         = 201;
+inline constexpr int              kHttpSeeOther        = 303;
+inline constexpr int              kHttpBadRequest      = 400;
+inline constexpr int              kHttpUnauthorized    = 401;
+inline constexpr int              kHttpForbidden       = 403;
+inline constexpr int              kHttpNotFound        = 404;
+inline constexpr int              kHttpMethodNotAllow  = 405;
+inline constexpr int              kHttpPayloadTooLarge = 413;
+inline constexpr int              kHttpHeadersTooLarge = 431;
+inline constexpr int              kHttpNotImplemented  = 501;
+inline constexpr int              kDecBase             = 10;
+inline constexpr std::string_view kCookieName          = "raaz_session";
+inline constexpr std::string_view kBearerPrefix        = "Bearer ";
+inline constexpr std::string_view kCspPlaceholder      = "{{CSP_NONCE}}";
+inline constexpr std::string_view kEntriesPrefix       = "/api/entries/";
+inline constexpr std::string_view kTokenParam          = "token=";
 
 inline constexpr std::string_view kJsonContentType = "application/json; charset=utf-8";
 inline constexpr std::string_view kHtmlContentType = "text/html; charset=utf-8";
@@ -434,10 +434,10 @@ struct HttpRequest {
 };
 
 struct HttpResponse {
-    int                                          status       = kHttpOk;
-    std::string_view                             content_type = kJsonContentType;
+    int                                              status       = kHttpOk;
+    std::string_view                                 content_type = kJsonContentType;
     std::vector<std::pair<std::string, std::string>> extra_headers;
-    std::string                                  body;
+    std::string                                      body;
 };
 
 [[nodiscard]] inline auto http_reason(int status) -> std::string_view
@@ -537,8 +537,8 @@ struct HttpResponse {
             return std::unexpected(kHttpBadRequest);
         }
     }
-    req.method     = std::string(req_line.substr(0, sp1));
-    size_t q_pos   = target.find('?');
+    req.method   = std::string(req_line.substr(0, sp1));
+    size_t q_pos = target.find('?');
     if (q_pos == std::string_view::npos) {
         req.path = std::string(target);
     } else {
@@ -621,18 +621,18 @@ struct HttpResponse {
 
 [[nodiscard]] inline auto format_http_response(const HttpResponse& resp, std::string_view csp_nonce) -> std::string
 {
-    std::string out = std::format(
-        "HTTP/1.1 {} {}\r\n"
-        "Content-Type: {}\r\n"
-        "Content-Length: {}\r\n"
-        "Connection: close\r\n"
-        "Cache-Control: no-store\r\n"
-        "X-Content-Type-Options: nosniff\r\n"
-        "X-Frame-Options: DENY\r\n"
-        "Referrer-Policy: no-referrer\r\n"
-        "Content-Security-Policy: default-src 'none'; script-src 'nonce-{}'; style-src 'nonce-{}'; "
-        "connect-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'\r\n",
-        resp.status, http_reason(resp.status), resp.content_type, resp.body.size(), csp_nonce, csp_nonce);
+    std::string out =
+        std::format("HTTP/1.1 {} {}\r\n"
+                    "Content-Type: {}\r\n"
+                    "Content-Length: {}\r\n"
+                    "Connection: close\r\n"
+                    "Cache-Control: no-store\r\n"
+                    "X-Content-Type-Options: nosniff\r\n"
+                    "X-Frame-Options: DENY\r\n"
+                    "Referrer-Policy: no-referrer\r\n"
+                    "Content-Security-Policy: default-src 'none'; script-src 'nonce-{}'; style-src 'nonce-{}'; "
+                    "connect-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'\r\n",
+                    resp.status, http_reason(resp.status), resp.content_type, resp.body.size(), csp_nonce, csp_nonce);
     for (const auto& [name, val] : resp.extra_headers) {
         out += name;
         out += ": ";
@@ -673,7 +673,7 @@ struct HttpResponse {
         size_t           semi = cookie_hdr.find(';', pos);
         std::string_view part =
             semi == std::string_view::npos ? cookie_hdr.substr(pos) : cookie_hdr.substr(pos, semi - pos);
-        part = trim_ows(part);
+        part      = trim_ows(part);
         size_t eq = part.find('=');
         if (eq != std::string_view::npos && trim_ows(part.substr(0, eq)) == target_name) {
             return trim_ows(part.substr(eq + 1));
@@ -803,8 +803,7 @@ struct WebContext {
         if (i > 0) {
             peers_json.push_back(',');
         }
-        peers_json +=
-            std::format(R"({{"host":{},"port":{}}})", json_quote(peer_list[i].first), peer_list[i].second);
+        peers_json += std::format(R"({{"host":{},"port":{}}})", json_quote(peer_list[i].first), peer_list[i].second);
     }
     peers_json.push_back(']');
     std::string role = ctx.vault->role == Role::Member ? "member" : "storage";
@@ -828,7 +827,7 @@ struct WebContext {
         std::lock_guard l(*ctx.dbm);
         records = ctx.vault->st.all();
     }
-    std::string body = "[";
+    std::string body  = "[";
     bool        first = true;
     for (const Record& r : records) {
         if (r.deleted) {
@@ -1096,10 +1095,10 @@ struct WebContext {
 
 [[nodiscard]] inline auto read_http_request(int fd) -> std::expected<HttpRequest, int>
 {
-    std::string                          raw;
-    std::array<char, kRecvChunkBytes>    buf{};
-    size_t                               sep         = std::string::npos;
-    size_t                               content_len = 0;
+    std::string                       raw;
+    std::array<char, kRecvChunkBytes> buf{};
+    size_t                            sep         = std::string::npos;
+    size_t                            content_len = 0;
     while (sep == std::string::npos) {
         ssize_t n = recv(fd, buf.data(), buf.size(), 0);
         if (n <= 0) {
@@ -1155,10 +1154,10 @@ inline void web_loop(const std::stop_token& st, int lfd, WebContext& ctx)
         timeval t{.tv_sec = kUiHttpTimeoutSecs, .tv_usec = 0};
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &t, sizeof t);
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &t, sizeof t);
-        auto         req  = read_http_request(fd);
-        HttpResponse resp = req ? handle_web_request(*req, ctx)
-                                : json_error(req.error(), "bad_request", http_reason(req.error()));
-        std::string  wire = format_http_response(resp, ctx.csp_nonce);
+        auto         req = read_http_request(fd);
+        HttpResponse resp =
+            req ? handle_web_request(*req, ctx) : json_error(req.error(), "bad_request", http_reason(req.error()));
+        std::string wire = format_http_response(resp, ctx.csp_nonce);
         write_full(fd, bytes_of(wire));
         close(fd);
     }

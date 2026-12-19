@@ -67,8 +67,8 @@ auto find_header(const HttpResponse& resp, std::string_view name) -> std::option
 
 UTEST(web, json_quote_escapes_control_chars_and_preserves_utf8)
 {
-    std::string raw = "a\"b\\c\nd\re\tf\x01"
-                      "é";
+    std::string raw    = "a\"b\\c\nd\re\tf\x01"
+                         "é";
     std::string quoted = json_quote(raw);
     ASSERT_STREQ(R"("a\"b\\c\nd\re\tf\u0001é")", quoted.c_str());
 }
@@ -103,7 +103,7 @@ UTEST(web, json_parse_rejects_malformed_objects)
 
 UTEST(web, parse_id_hex_is_strict)
 {
-    Id id = new_id();
+    Id   id     = new_id();
     auto parsed = parse_id_hex(hex(id));
     ASSERT_TRUE(parsed.has_value());
     if (parsed) {
@@ -124,7 +124,7 @@ UTEST(web, http_parse_valid_and_invalid_requests)
                       "Content-Length: 13\r\n"
                       "\r\n"
                       R"({"title":"a"})";
-    auto req = parse_http_request(raw);
+    auto        req = parse_http_request(raw);
     ASSERT_TRUE(req.has_value());
     if (!req) {
         return;
@@ -176,12 +176,12 @@ UTEST(web, security_headers_host_origin_and_token_checks)
     ASSERT_EQ(kHttpForbidden, handle_web_request(no_host, ctx).status);
 
     // DNS rebinding Host -> 403
-    HttpRequest bad_host = make_req("GET", "/api/status", ctx.token);
+    HttpRequest bad_host     = make_req("GET", "/api/status", ctx.token);
     bad_host.headers["host"] = "evil.example:8080";
     ASSERT_EQ(kHttpForbidden, handle_web_request(bad_host, ctx).status);
 
     // Cross-origin POST -> 403
-    HttpRequest bad_origin = make_req("POST", "/api/entries", ctx.token, R"({"title":"x"})");
+    HttpRequest bad_origin       = make_req("POST", "/api/entries", ctx.token, R"({"title":"x"})");
     bad_origin.headers["origin"] = "https://evil.example";
     ASSERT_EQ(kHttpForbidden, handle_web_request(bad_origin, ctx).status);
 
@@ -232,7 +232,7 @@ UTEST(web, cookie_exchange_and_logout)
     }
 
     // Cookie authorizes /api/status
-    HttpRequest with_cookie = make_req("GET", "/api/status");
+    HttpRequest with_cookie       = make_req("GET", "/api/status");
     with_cookie.headers["cookie"] = "other=1; raaz_session=" + ctx.token;
     ASSERT_EQ(kHttpOk, handle_web_request(with_cookie, ctx).status);
 
@@ -316,7 +316,7 @@ UTEST(web, member_crud_lifecycle_and_invites)
     ASSERT_TRUE(full.body.find(R"("lamport":1)") != std::string::npos);
 
     // PUT updates in place (same id, bumped lamport)
-    std::string update_body = R"({"title":"github","user":"alice2","pass":"newpw","url":"","notes":"updated"})";
+    std::string  update_body = R"({"title":"github","user":"alice2","pass":"newpw","url":"","notes":"updated"})";
     HttpResponse updated = handle_web_request(make_req("PUT", "/api/entries/" + id_hex, ctx.token, update_body), ctx);
     ASSERT_EQ(kHttpOk, updated.status);
     ASSERT_TRUE(updated.body.find(id_hex) != std::string::npos);
@@ -374,13 +374,16 @@ UTEST(web, loopback_server_round_trip)
     int cfd = tcp_connect("127.0.0.1", port);
     ASSERT_TRUE(cfd >= 0);
     std::string req = "GET /api/status HTTP/1.1\r\n"
-                      "Host: 127.0.0.1:" + std::to_string(port) + "\r\n"
-                      "Authorization: Bearer " + ctx.token + "\r\n\r\n";
+                      "Host: 127.0.0.1:" +
+                      std::to_string(port) +
+                      "\r\n"
+                      "Authorization: Bearer " +
+                      ctx.token + "\r\n\r\n";
     ASSERT_TRUE(write_full(cfd, bytes_of(req)));
 
-    std::string               resp;
-    std::array<char, 4096>    buf{};
-    ssize_t                   n = 0;
+    std::string            resp;
+    std::array<char, 4096> buf{};
+    ssize_t                n = 0;
     while ((n = recv(cfd, buf.data(), buf.size(), 0)) > 0) {
         resp.append(buf.data(), static_cast<size_t>(n));
     }

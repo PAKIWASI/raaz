@@ -396,13 +396,13 @@ auto cmd_daemon(const CommandLine& cl, Vault& v) -> int
             return 1;
         }
         web_ctx    = std::make_unique<WebContext>(WebContext{
-               .vault     = &v,
-               .dbm       = &dbm,
-               .metrics   = &met,
-               .peers     = &peers,
-               .port      = ui_port,
-               .token     = random_hex(kUiTokenBytes),
-               .csp_nonce = random_hex(kCspNonceBytes),
+            .vault     = &v,
+            .dbm       = &dbm,
+            .metrics   = &met,
+            .peers     = &peers,
+            .port      = ui_port,
+            .token     = random_hex(kUiTokenBytes),
+            .csp_nonce = random_hex(kCspNonceBytes),
         });
         web_thread = std::jthread(web_loop, ufd, std::ref(*web_ctx));
         std::cerr << "[ui] http://127.0.0.1:" << ui_port << "/?token=" << web_ctx->token << "\n";
