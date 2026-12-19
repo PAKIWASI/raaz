@@ -13,7 +13,7 @@ These documents go from theory to implementation. Each one stands alone, but the
 | 5 | [Storage and records](05-storage-and-records.md) | SQLite schema, WAL, transactions, the digest cache, the record format |
 | 6 | [Networking](06-networking.md) | TCP sessions, LAN multicast discovery, threads and locking, NAT theory |
 | 7 | [libtorrent and the DHT](07-libtorrent.md) | BitTorrent, Kademlia, BEP 44, and exactly how Raaz uses libtorrent 2.0 |
-| 8 | [Anchor operations](08-anchor-operations.md) | The storage role in production: Docker, systemd, Terraform, metrics, scaling, runbook |
+| 8 | [Anchor operations](08-anchor-operations.md) | The storage role in production: Docker, metrics, scaling, runbook |
 | 9 | [Code walkthrough](09-code-walkthrough.md) | Every source file and its key functions, in dependency order |
 | 10 | [Testing](10-testing.md) | Unit tests, demos, benchmarks, and the Phase 5 real-network test plan |
 | 11 | [Security analysis](11-security-analysis.md) | Threat model, what each party learns, attacks considered, known limits |

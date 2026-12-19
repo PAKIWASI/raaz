@@ -75,6 +75,6 @@ One vault entry (title, username, password, URL, notes) becomes one **record**: 
 | 1 | Summary digest: idle sessions end after 224 bytes |
 | 2 | Key hierarchy with a random vault key, record format v2 with epoch and certificate, join-time password check |
 | 3 | Storage-only role for anchors and volunteers |
-| 4 | Anchor operations: metrics, Docker, systemd, Terraform |
+| 4 | Anchor operations: metrics, Dockerfile, Docker Compose |
 | 5 | Internet transport inside the daemon: BEP 44 heads and snapshot torrents |
 | 6, 7 | Planned: lifecycle (export, rotation, destroy) and evaluation. See [Roadmap](13-limitations-and-roadmap.md) |

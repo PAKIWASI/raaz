@@ -33,7 +33,7 @@ src/          header-only implementation + main.cpp (CLI and daemon)
 test/         utest.h suite, one file per topic
 bench/        ubench.h benchmarks
 scripts/      demos, checks, formatting, test IPs; scripts/anchor/ for tenant management
-deploy/       Docker Compose, systemd, cloud-init, Terraform, Prometheus
+deploy/       Docker Compose for anchor containers
 docs/         theory to implementation
 third_party/  utest.h, ubench.h (vendored, public domain)
 ```
@@ -64,7 +64,7 @@ All options: [docs/12-cli-reference.md](docs/12-cli-reference.md). Deployment: [
 | 1 | Summary digest: idle sessions end after 224 bytes | Done |
 | 2 | Key hierarchy (random vault key wrapped by the password key), record v2 with epoch and device certificate, join-time password check | Done |
 | 3 | Storage-only role for anchors and volunteers | Done |
-| 4 | Anchor operations: `/metrics`, `/healthz`, Dockerfile, compose, systemd, cloud-init, Terraform, tenant scripts, alerts | Done (image build and Terraform not yet run) |
+| 4 | Anchor operations: `/metrics`, `/healthz`, Dockerfile, compose, tenant scripts | Done (image build not yet run) |
 | 5 | Internet transport in the daemon: vault-derived BEP 44 head, snapshot torrents | Done (verified on a private DHT; public DHT test pending) |
 | 6 | Lifecycle: export/import, epoch rotation, destroy, tombstone collection | Planned |
 | 7 | Evaluation: netns load test, churn availability, NAT matrix | Planned |

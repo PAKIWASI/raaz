@@ -42,19 +42,14 @@ DigitalOcean region
 | `../scripts/anchor/add-tenant.sh <name> <index> <invite>` | Runs `anchor-init` in a throwaway container, then starts `raaz-<name>` on ports `7000+index` and `127.0.0.1:9000+index`. |
 | `../scripts/anchor/remove-tenant.sh <name>` | Stops the container and shreds the tenant's files. |
 | `../scripts/anchor/move-tenant.sh` | Adds the tenant on a new node. Anchor state is re-derivable: the new container starts empty and resyncs from members within one interval. Then remove it from the old node. |
-| `systemd/raaz-anchor@.service` | Bare-metal alternative: one unit instance per tenant, reading `/etc/raaz/<tenant>.env`. Hardened: `MemoryMax=32M`, `CPUQuota=25%`, `ProtectSystem=strict`, `NoNewPrivileges`, `LimitCORE=0`. |
-| `cloud-init.yaml` | Node bootstrap: installs Docker and ufw, opens only SSH and the tenant port range, clones the repo and builds the image. |
-| `terraform/` | DigitalOcean droplets (`s-1vcpu-1gb` by default), a firewall (SSH from admin CIDRs, 7001-7100 public), `user_data` from cloud-init. Refuses `node_count < 2`. |
-| `prometheus.yml`, `alerts.yml` | Scrape config and alert rules: stale tenant, many failed proofs, node memory above 70%. |
 
-## 8.4 Bringing up a fleet
+## 8.4 Running with Docker Compose
 
 ```bash
-cd deploy/terraform
-terraform init
-terraform apply -var do_token=$DO_TOKEN -var ssh_key_fingerprint=<fp> -var repo_url=https://github.com/<you>/raaz.git
-# on each node, once cloud-init has finished:
-sudo /opt/raaz/scripts/anchor/add-tenant.sh acme 1 <storage-invite>
+docker build -t raaz:latest .
+docker compose -f deploy/docker-compose.yml up -d
+# or add individual tenants with:
+./scripts/anchor/add-tenant.sh acme 1 <storage-invite>
 ```
 
 ## 8.5 Metrics
