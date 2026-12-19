@@ -144,8 +144,8 @@ inline auto verify_record(const Record& r, const VaultKeys& k) -> Result<void>
     return {};
 }
 
-inline auto seal(const Id& id, uint64_t lamport, bool deleted, const Entry& e, const VaultKeys& k,
-                 const DeviceKey& dk) -> Record
+inline auto seal(const Id& id, uint64_t lamport, bool deleted, const Entry& e, const VaultKeys& k, const DeviceKey& dk)
+    -> Record
 {
     Record r;
     r.id      = id;

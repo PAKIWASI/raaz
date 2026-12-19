@@ -48,8 +48,8 @@ template <size_t N> auto meta_arr(Store& st, const std::string& key) -> std::opt
 
 // Create a vault (first device) or join one with an invite. Joining checks the password immediately:
 // a wrong password cannot unwrap the vault key.
-inline auto create_vault(const std::string& path, std::string_view pw, const Bytes* invite,
-                         bool fast = false) -> Result<Vault>
+inline auto create_vault(const std::string& path, std::string_view pw, const Bytes* invite, bool fast = false)
+    -> Result<Vault>
 {
     Key      vk{};
     uint32_t epoch = 1;
