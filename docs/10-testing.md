@@ -52,6 +52,7 @@ All tests are in `test/`, one file per topic, and build into one executable. Tes
 | `test_sync.cpp` | `sync` | Two-way exchange, **idle session costs exactly 224 bytes**, delete propagation, concurrent edits converge, wrong keys fail the proof, the reflection attack, cross-vault sessions stop at HELLO |
 | `test_storage_role.cpp` | `storage` | The anchor stores what it cannot read, relays to a member it never met, cannot write, rejects a store-key holder posing as a member, rejects uncertified records, replicates to a second anchor |
 | `test_torrent.cpp` | `torrent` | Every member derives the same head key, storage nodes cannot use the transport, and (with `RAAZ_TEST_IPS`) three members syncing through a private DHT |
+| `test_web.cpp` | `web` | JSON escaping/parsing and surrogate pairs, strict hex IDs, HTTP request framing and limits, `Host`/`Origin`/token/cookie/CSP checks, storage-node `403` gating, member CRUD lifecycle, invites, and a loopback socket round trip |
 
 How the tests are built:
 

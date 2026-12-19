@@ -129,6 +129,7 @@ set(TEST_FILES
     test/test_vault.cpp
     test/test_sync.cpp
     test/test_storage_role.cpp
+    test/test_web.cpp
 )
 if(RAAZ_TORRENT)
   list(APPEND TEST_FILES test/test_torrent.cpp)

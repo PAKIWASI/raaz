@@ -43,6 +43,7 @@ A storage node accepts only `status` and `daemon`. Every other command is refuse
 | `--no-beacon` | off | Disable LAN multicast discovery (use on servers and anchors). |
 | `--metrics-port N` | off | Serve `GET /metrics` and `GET /healthz`. |
 | `--metrics-addr IP` | 127.0.0.1 | Bind address for the metrics server. `0.0.0.0` inside containers. |
+| `--ui-port N` | off | Serve the embedded localhost-only Web UI and JSON API on `127.0.0.1:N` (no bind-address override). Prints a one-time startup URL with a random session token. Members get full vault management; storage nodes get a read-only status dashboard. |
 | `--torrent-port N` | off | Enable the Phase 5 transport (members only) on this TCP/UDP port. |
 | `--torrent-bind IP` | all interfaces | Listen and outgoing interface for libtorrent. |
 | `--dht-bootstrap host:port` | the public routers | Replace the DHT bootstrap list. Repeatable. With `--dht-local`, these become the private DHT's members. |

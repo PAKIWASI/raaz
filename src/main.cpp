@@ -7,6 +7,7 @@
 #include "record.hpp"
 #include "sync.hpp"
 #include "vault.hpp"
+#include "web.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -56,7 +57,7 @@ constexpr const char* kUsage =
     "           | storage-invite\n"
     "  anchor:  anchor-init <storage-invite>\n"
     "  both:    status | daemon [--port N] [--peer host:port]... [--interval S] [--no-beacon]\n"
-    "           [--metrics-port N] [--metrics-addr IP]\n"
+    "           [--metrics-port N] [--metrics-addr IP] [--ui-port N]\n"
     "           [--torrent-port N] [--torrent-bind IP] [--dht-bootstrap host:port]... [--head-interval S]\n"
     "           [--dht-local] [--verbose]\n";
 
@@ -383,6 +384,28 @@ auto cmd_daemon(const CommandLine& cl, Vault& v) -> int
         metrics_thread = std::jthread(
             metrics_loop, mfd, std::ref(met), std::ref(v), std::ref(dbm), [&peers] { return peers.list().size(); },
             std::max(kMinStaleSeconds, interval * kStaleIntervals));
+    }
+
+    std::unique_ptr<WebContext> web_ctx;
+    std::jthread                web_thread;
+    if (auto up = cl.option("--ui-port"); !up.empty()) {
+        uint16_t ui_port = parse_port(up);
+        int      ufd     = http_listen("127.0.0.1", ui_port);
+        if (ufd < 0) {
+            std::cerr << "ui port busy\n";
+            return 1;
+        }
+        web_ctx    = std::make_unique<WebContext>(WebContext{
+               .vault     = &v,
+               .dbm       = &dbm,
+               .metrics   = &met,
+               .peers     = &peers,
+               .port      = ui_port,
+               .token     = random_hex(kUiTokenBytes),
+               .csp_nonce = random_hex(kCspNonceBytes),
+        });
+        web_thread = std::jthread(web_loop, ufd, std::ref(*web_ctx));
+        std::cerr << "[ui] http://127.0.0.1:" << ui_port << "/?token=" << web_ctx->token << "\n";
     }
 
 #ifdef RAAZ_TORRENT

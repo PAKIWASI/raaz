@@ -3,7 +3,7 @@
 The code is about 1,250 lines of header-only C++23 plus one `main.cpp`. Headers include each other in a strict chain, so reading them in this order means every name is defined before it is used:
 
 ```
-common → wire → crypto → record → store → vault → sync → metrics → net → tor → main
+common → wire → crypto → record → store → vault → sync → metrics → net → web_ui → web → tor → main
 ```
 
 ## 9.1 `src/common.hpp`: vocabulary
@@ -63,7 +63,12 @@ common → wire → crypto → record → store → vault → sync → metrics �
 
 `Peers` (a thread-safe address map), `ProofLog` (logs each failing peer once), `tcp_listen`, `tcp_connect`, `beacon_loop`, `accept_loop`.
 
-## 9.10 `src/tor.hpp`: Phase 5 transport
+## 9.10 `src/web_ui.hpp` and `src/web.hpp`: localhost Web UI
+
+- `src/web_ui.hpp`: `kIndexHtml` single-page app (vanilla HTML/CSS/JS, zero external dependencies, per-start CSP nonce).
+- `src/web.hpp`: `json_quote`, `parse_json_object`, `parse_id_hex`, HTTP/1.1 parser/formatter, `Host`/`Origin`/token (`sodium_memcmp`) security checks, pure `handle_web_request()`, and `web_loop()` (bound strictly to `127.0.0.1`, closes `lfd` on exit).
+
+## 9.11 `src/tor.hpp`: Phase 5 transport
 
 - `TorrentOptions`: port, bind address, bootstrap list, `local_dht`, `verbose`.
 - `TorrentSync`:
@@ -71,7 +76,7 @@ common → wire → crypto → record → store → vault → sync → metrics �
   - `publish_if_changed()`, `put_head()`, `fetch_head()`, `poll()`, `ingest()`, `prune_fetched()`, `should_put()`, `kick_local()`.
 - `torrent_loop()`: the thread body.
 
-## 9.11 `src/main.cpp`: CLI and daemon
+## 9.12 `src/main.cpp`: CLI and daemon
 
 1. `CommandLine` copies `argv` into strings once, then answers `positional()`, `option()`, `options()` (repeatable, such as `--peer`) and `flag()` (options without a value). Each command is its own `cmd_*` function; `run()` dispatches.
 2. `init` / `join` / `anchor-init` create databases. Everything else first calls `unlock()`: storage nodes need no password; members are prompted (or read `RAAZ_PASSWORD`, tests only).
@@ -80,20 +85,20 @@ common → wire → crypto → record → store → vault → sync → metrics �
 
 The torrent transport is compiled in only when CMake finds libtorrent and `RAAZ_TORRENT` is on (the default). It defines `RAAZ_TORRENT=1` and links `PkgConfig::LIBTORRENT`.
 
-## 9.12 Tests, benchmarks and scripts
+## 9.13 Tests, benchmarks and scripts
 
 | Path | What it holds |
 |---|---|
-| `test/` | utest.h suite: `main.cpp` (runner), `helpers.hpp` (`TempDir`, vault factories, `sync_pair` with byte counting), one `test_<topic>.cpp` per area. 46 tests. See [Testing](10-testing.md). |
+| `test/` | utest.h suite: `main.cpp` (runner), `helpers.hpp` (`TempDir`, vault factories, `sync_pair` with byte counting), one `test_<topic>.cpp` per area. 56 tests. See [Testing](10-testing.md). |
 | `bench/` | ubench.h benchmarks: `main.cpp`, `bench_helpers.hpp`, `bench_crypto.cpp`, `bench_store.cpp`, `bench_sync.cpp`. |
 | `scripts/` | `lib.sh` (shared helpers), `demo-local.sh`, `demo-anchor.sh`, `demo-torrent.sh`, `test-ips.sh`, `format.sh`, `tidy.sh`, `check.sh`, and `anchor/` (add, move, remove tenant). |
 | `third_party/` | utest.h and ubench.h, vendored unmodified (public domain). |
 
-## 9.13 Build
+## 9.14 Build
 
 `CMakeLists.txt` defines one interface target, `raaz_deps` (include path `src/`, libsodium, SQLite, threads, and libtorrent plus `RAAZ_TORRENT=1` when available), and three executables that link it: `raaz`, `raaz_tests` and `raaz_bench`. Third-party headers are added as `SYSTEM` includes so the strict warnings apply only to project code. Build types and options are in section 10.1 of [Testing](10-testing.md).
 
-## 9.14 Conventions
+## 9.15 Conventions
 
 - Formatting follows `.clang-format` (LLVM base, 4-space indent, 120 columns, function braces on their own line, aligned declarations). Run `scripts/format.sh`; `scripts/check.sh` fails on unformatted files.
 - `.clangd` points clangd at `build/compile_commands.json` and enables clang-tidy checks in the editor. `scripts/tidy.sh` runs the same checks from the command line, and `scripts/check.sh` fails on any finding. `readability-magic-numbers` is off for `test/` and `bench/` only (a `PathMatch` block in `.clangd`), because literal values there are the test data.
