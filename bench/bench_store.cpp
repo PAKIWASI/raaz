@@ -31,7 +31,7 @@ UBENCH_EX(store, digest_when_cached_1000_entries_x100)
     UBENCH_DO_BENCHMARK()
     {
         for (int i = 0; i < kBatch; i++) {
-            Arr<32> d = v.st.digest();
+            Digest d = v.st.digest();
             UBENCH_DO_NOTHING(d.data());
         }
     }
@@ -45,7 +45,7 @@ UBENCH_EX(store, summaries_and_hash_1000_entries)
     fill(v, kEntries);
     UBENCH_DO_BENCHMARK()
     {
-        Arr<32>                  d{};
+        Digest                   d{};
         crypto_generichash_state h;
         crypto_generichash_init(&h, nullptr, 0, d.size());
         for (const Summary& s : v.st.summaries()) {

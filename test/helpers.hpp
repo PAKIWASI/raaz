@@ -31,49 +31,51 @@ class TempDir {
         std::error_code ignored;
         fs::remove_all(path_, ignored);
     }
-    TempDir(const TempDir&)            = delete;
-    TempDir& operator=(const TempDir&) = delete;
+    TempDir(const TempDir&)                    = delete;
+    auto operator=(const TempDir&) -> TempDir& = delete;
+    TempDir(TempDir&&)                         = delete;
+    auto operator=(TempDir&&) -> TempDir&      = delete;
 
     // Path of a file inside the directory, e.g. dir.file("alice.db").
-    std::string file(const std::string& name) const { return (path_ / name).string(); }
+    [[nodiscard]] auto file(const std::string& name) const -> std::string { return (path_ / name).string(); }
 };
 
 inline constexpr std::string_view kPassword = "correct horse battery staple";
 
 // A brand-new vault (first device). Uses the fast Argon2 preset so tests run in milliseconds.
-inline Vault new_vault(const std::string& db_path)
+inline auto new_vault(const std::string& db_path) -> Vault
 {
     return create_vault(db_path, kPassword, nullptr, /*fast=*/true).value();
 }
 
 // A second device joining `owner`'s vault with the right password.
-inline Vault join_vault(Vault& owner, const std::string& db_path)
+inline auto join_vault(Vault& owner, const std::string& db_path) -> Vault
 {
     Bytes invite = member_invite(owner);
     return create_vault(db_path, kPassword, &invite, /*fast=*/true).value();
 }
 
 // An anchor (storage node) for `owner`'s vault.
-inline Vault new_anchor(const Vault& owner, const std::string& db_path)
+inline auto new_anchor(const Vault& owner, const std::string& db_path) -> Vault
 {
     return create_storage(db_path, storage_invite(owner)).value();
 }
 
 // Keys for some other, unrelated vault: useful to show that the wrong keys are rejected.
-inline VaultKeys unrelated_keys(uint32_t epoch = 1)
+inline auto unrelated_keys(uint32_t epoch = 1) -> VaultKeys
 {
-    Arr<32> vault_key{};
+    Key vault_key{};
     randombytes_buf(vault_key.data(), vault_key.size());
     return member_keys(vault_key, epoch);
 }
 
-inline Entry entry(const std::string& title, const std::string& password = "hunter2")
+inline auto entry(const std::string& title, const std::string& password = "hunter2") -> Entry
 {
     return Entry{.title = title, .user = "alice", .pass = password, .url = "", .notes = ""};
 }
 
 // Number of live (not deleted) entries a member can read.
-inline size_t readable_entries(Vault& v)
+inline auto readable_entries(Vault& v) -> size_t
 {
     size_t n = 0;
     for (const Record& r : v.st.all()) {
@@ -94,33 +96,36 @@ struct SessionOutcome {
 // counts every byte, so tests can check protocol cost exactly.
 //
 //   a <-> left[0]  left[1] <-relay-> right[1]  right[0] <-> b
-inline SessionOutcome sync_pair(Vault& a, Vault& b)
+inline auto sync_pair(Vault& a, Vault& b) -> SessionOutcome
 {
-    int left[2];
-    int right[2];
-    socketpair(AF_UNIX, SOCK_STREAM, 0, left);
-    socketpair(AF_UNIX, SOCK_STREAM, 0, right);
+    constexpr size_t kRelayBuffer = 1U << 16U;
+    constexpr int    kPollMs      = 20;
+    SocketPair       left;  // a <-> relay
+    SocketPair       right; // relay <-> b
 
     std::atomic<size_t> bytes{0};
     std::jthread        relay([&](const std::stop_token& stop) {
-        pollfd ends[2] = {{left[1], POLLIN, 0}, {right[1], POLLIN, 0}};
-        char   buf[65536];
+        std::array<pollfd, 2> ends{{{.fd = left.second(), .events = POLLIN, .revents = 0},
+                                    {.fd = right.second(), .events = POLLIN, .revents = 0}}};
+        std::vector<uint8_t>  buf(kRelayBuffer);
         while (!stop.stop_requested()) {
-            if (poll(ends, 2, 20) <= 0) {
+            if (poll(ends.data(), ends.size(), kPollMs) <= 0) {
                 continue;
             }
-            for (int i = 0; i < 2; i++) {
-                if ((ends[i].revents & (POLLIN | POLLHUP)) == 0) {
+            for (size_t i = 0; i < ends.size(); i++) {
+                pollfd& from = ends.at(i);
+                pollfd& to   = ends.at(1 - i);
+                if ((from.revents & (POLLIN | POLLHUP)) == 0) {
                     continue;
                 }
-                ssize_t n = read(ends[i].fd, buf, sizeof buf);
+                ssize_t n = read(from.fd, buf.data(), buf.size());
                 if (n <= 0) {
-                    shutdown(ends[1 - i].fd, SHUT_WR); // pass the end-of-stream on
-                    ends[i].fd = -1;                   // poll ignores negative fds
+                    shutdown(to.fd, SHUT_WR); // pass the end-of-stream on
+                    from.fd = -1;             // poll ignores negative fds
                     continue;
                 }
                 bytes += static_cast<size_t>(n);
-                write_full(ends[1 - i].fd, buf, static_cast<size_t>(n));
+                write_full(to.fd, std::span<const uint8_t>(buf).first(static_cast<size_t>(n)));
             }
         }
     });
@@ -130,17 +135,14 @@ inline SessionOutcome sync_pair(Vault& a, Vault& b)
     std::mutex     b_lock;
     {
         std::jthread initiator([&] {
-            out.initiator = run_session(left[0], a, /*initiator=*/true, a_lock);
-            shutdown(left[0], SHUT_RDWR); // unblocks the responder if we stopped early
+            out.initiator = run_session(left.first(), a, /*initiator=*/true, a_lock);
+            shutdown(left.first(), SHUT_RDWR); // unblocks the responder if we stopped early
         });
-        out.responder = run_session(right[0], b, /*initiator=*/false, b_lock);
-        shutdown(right[0], SHUT_RDWR);
+        out.responder = run_session(right.first(), b, /*initiator=*/false, b_lock);
+        shutdown(right.first(), SHUT_RDWR);
     }
     relay.request_stop();
     relay.join();
-    for (int fd : {left[0], left[1], right[0], right[1]}) {
-        close(fd);
-    }
     out.bytes = bytes;
     return out;
 }

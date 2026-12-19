@@ -7,7 +7,7 @@ using namespace raaz::test;
 
 UTEST(crypto, same_password_and_salt_give_the_same_keys)
 {
-    Arr<16> salt{};
+    Salt salt{};
     randombytes_buf(salt.data(), salt.size());
 
     AccountKeys first  = derive_account("password", salt, /*fast=*/true);
@@ -19,8 +19,8 @@ UTEST(crypto, same_password_and_salt_give_the_same_keys)
 
 UTEST(crypto, a_different_password_or_salt_gives_different_keys)
 {
-    Arr<16> salt{};
-    Arr<16> other_salt{};
+    Salt salt{};
+    Salt other_salt{};
     randombytes_buf(salt.data(), salt.size());
     randombytes_buf(other_salt.data(), other_salt.size());
 
@@ -46,7 +46,7 @@ UTEST(crypto, every_vault_subkey_is_distinct)
 
 UTEST(crypto, the_same_vault_key_gives_the_same_subkeys_on_every_device)
 {
-    Arr<32> vault_key{};
+    Key vault_key{};
     randombytes_buf(vault_key.data(), vault_key.size());
 
     VaultKeys laptop = member_keys(vault_key, 1);
@@ -59,8 +59,8 @@ UTEST(crypto, the_same_vault_key_gives_the_same_subkeys_on_every_device)
 
 UTEST(crypto, box_round_trip_and_wrong_key_fails)
 {
-    Arr<32> key{};
-    Arr<32> wrong_key{};
+    Key key{};
+    Key wrong_key{};
     randombytes_buf(key.data(), key.size());
     randombytes_buf(wrong_key.data(), wrong_key.size());
     const Bytes secret = {'s', 'e', 'c', 'r', 'e', 't'};
@@ -78,8 +78,8 @@ UTEST(crypto, box_round_trip_and_wrong_key_fails)
 
 UTEST(crypto, box_rejects_input_shorter_than_nonce_and_tag)
 {
-    Arr<32> key{};
-    Bytes   too_short(10, 0);
+    Key   key{};
+    Bytes too_short(10, 0);
 
     auto result = box_open(too_short, key);
 

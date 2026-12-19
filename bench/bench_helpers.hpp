@@ -27,24 +27,26 @@ class TempDir {
         std::error_code ignored;
         fs::remove_all(path_, ignored);
     }
-    TempDir(const TempDir&)            = delete;
-    TempDir& operator=(const TempDir&) = delete;
+    TempDir(const TempDir&)                    = delete;
+    auto operator=(const TempDir&) -> TempDir& = delete;
+    TempDir(TempDir&&)                         = delete;
+    auto operator=(TempDir&&) -> TempDir&      = delete;
 
-    std::string file(const std::string& name) const { return (path_ / name).string(); }
+    [[nodiscard]] auto file(const std::string& name) const -> std::string { return (path_ / name).string(); }
 };
 
-inline Vault new_vault(const std::string& path)
+inline auto new_vault(const std::string& path) -> Vault
 {
     return create_vault(path, "benchmark password", nullptr, /*fast=*/true).value();
 }
-inline Vault join_vault(Vault& owner, const std::string& path)
+inline auto join_vault(Vault& owner, const std::string& path) -> Vault
 {
     Bytes invite = member_invite(owner);
     return create_vault(path, "benchmark password", &invite, /*fast=*/true).value();
 }
 
 // A typical entry: a CI token with a URL (pads to 256 bytes, 489 bytes on the wire).
-inline Entry ci_token(const std::string& title)
+inline auto ci_token(const std::string& title) -> Entry
 {
     return Entry{.title = title,
                  .user  = "ci-bot",
@@ -63,16 +65,18 @@ inline void fill(Vault& v, int entries)
 // One sync session over a socket pair: `a` initiates, `b` responds.
 inline void sync_once(Vault& a, Vault& b)
 {
-    int fds[2];
-    socketpair(AF_UNIX, SOCK_STREAM, 0, fds);
-    std::mutex a_lock;
-    std::mutex b_lock;
+    SocketPair        fds;
+    std::mutex        a_lock;
+    std::mutex        b_lock;
+    Result<SyncStats> initiated = std::unexpected(Err::Proto);
+    Result<SyncStats> responded = std::unexpected(Err::Proto);
     {
-        std::jthread initiator([&] { (void)run_session(fds[0], a, true, a_lock); });
-        (void)run_session(fds[1], b, false, b_lock);
+        std::jthread initiator([&] { initiated = run_session(fds.first(), a, true, a_lock); });
+        responded = run_session(fds.second(), b, false, b_lock);
     }
-    close(fds[0]);
-    close(fds[1]);
+    if (!initiated || !responded) {
+        throw std::runtime_error("bench sync session failed");
+    }
 }
 
 } // namespace raaz::bench

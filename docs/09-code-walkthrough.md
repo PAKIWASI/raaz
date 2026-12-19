@@ -51,7 +51,7 @@ common → wire → crypto → record → store → vault → sync → metrics �
 
 ## 9.7 `src/sync.hpp`: the protocol
 
-- `read_full` / `write_full` / `send_msg` / `recv_msg`: framing.
+- `read_full` / `write_full` (both take a `std::span`) / `send_msg` / `recv_msg`: framing. `SocketPair` is an RAII `socketpair(2)` used by the tests and benches.
 - `proof_mac(label, tag, role_init, role_resp, n_init, n_resp, key)`.
 - `run_session(fd, vault, initiator, dbm)`: the whole exchange (see [Sync protocol](04-sync-protocol.md)). Two lambdas carry the design: `step` (turn-taking) and `db` (take the lock for exactly one store call).
 
@@ -73,7 +73,7 @@ common → wire → crypto → record → store → vault → sync → metrics �
 
 ## 9.11 `src/main.cpp`: CLI and daemon
 
-1. Parse positional arguments and options (`arg`, `args` for repeatable options, `flag` for options without a value).
+1. `CommandLine` copies `argv` into strings once, then answers `positional()`, `option()`, `options()` (repeatable, such as `--peer`) and `flag()` (options without a value). Each command is its own `cmd_*` function; `run()` dispatches.
 2. `init` / `join` / `anchor-init` create databases. Everything else first calls `unlock()`: storage nodes need no password; members are prompted (or read `RAAZ_PASSWORD`, tests only).
 3. Storage nodes may only run `status` and `daemon`.
 4. `daemon` starts the threads described in section 6.1 of [Networking](06-networking.md), then runs the outbound sync loop until SIGINT or SIGTERM.
@@ -86,7 +86,7 @@ The torrent transport is compiled in only when CMake finds libtorrent and `RAAZ_
 |---|---|
 | `test/` | utest.h suite: `main.cpp` (runner), `helpers.hpp` (`TempDir`, vault factories, `sync_pair` with byte counting), one `test_<topic>.cpp` per area. 46 tests. See [Testing](10-testing.md). |
 | `bench/` | ubench.h benchmarks: `main.cpp`, `bench_helpers.hpp`, `bench_crypto.cpp`, `bench_store.cpp`, `bench_sync.cpp`. |
-| `scripts/` | `lib.sh` (shared helpers), `demo-local.sh`, `demo-anchor.sh`, `demo-torrent.sh`, `test-ips.sh`, `format.sh`, `check.sh`, and `anchor/` (add, move, remove tenant). |
+| `scripts/` | `lib.sh` (shared helpers), `demo-local.sh`, `demo-anchor.sh`, `demo-torrent.sh`, `test-ips.sh`, `format.sh`, `tidy.sh`, `check.sh`, and `anchor/` (add, move, remove tenant). |
 | `third_party/` | utest.h and ubench.h, vendored unmodified (public domain). |
 
 ## 9.13 Build
@@ -96,7 +96,9 @@ The torrent transport is compiled in only when CMake finds libtorrent and `RAAZ_
 ## 9.14 Conventions
 
 - Formatting follows `.clang-format` (LLVM base, 4-space indent, 120 columns, function braces on their own line, aligned declarations). Run `scripts/format.sh`; `scripts/check.sh` fails on unformatted files.
-- `.clangd` points clangd at `build/compile_commands.json` and enables clang-tidy checks in the editor.
+- `.clangd` points clangd at `build/compile_commands.json` and enables clang-tidy checks in the editor. `scripts/tidy.sh` runs the same checks from the command line, and `scripts/check.sh` fails on any finding. `readability-magic-numbers` is off for `test/` and `bench/` only (a `PathMatch` block in `.clangd`), because literal values there are the test data.
+- Code style that clang-tidy enforces: braces on every `if`/`for`/`while` body, trailing return types (`auto f() -> T`), one declaration per line, `[[nodiscard]]` on getters, no C arrays (`std::array`), no pointer arithmetic (`std::span` and `subspan`), no unchecked `optional`/`expected` access, and named constants for every size (`kKeyBytes`, `kNonceBytes`, and the `Key`/`Nonce`/`Id`/`Tag`/`DevId`/`NodeId` aliases in `common.hpp`).
+- The five remaining `NOLINT` lines each carry their reason: three `reinterpret_cast`s (byte/char views and `sockaddr`), and the global `std::atomic<bool>` that the signal handler sets.
 - The build is warning-free under `-Wconversion -Wsign-conversion -Wold-style-cast -Wshadow` and the rest of the set in `CMakeLists.txt`. Casts are explicit and named: `bytes_of`/`chars_of` for byte and text views, `as_sockaddr` for socket addresses, `wire_count` for u32 counts on the wire, `parse_port` for command-line ports.
 - No em dashes, no exceptions for expected failures, no raw `new`.
 - Every untrusted input goes through `Reader` and then `acceptable()`.

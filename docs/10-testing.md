@@ -17,7 +17,7 @@ cmake -S . -B build -DRAAZ_WARNINGS_AS_ERRORS=ON       # what scripts/check.sh u
 cmake --build build -j
 ```
 
-Every target compiles with the strict warning set (`-Wconversion`, `-Wsign-conversion`, `-Wold-style-cast`, `-Wshadow` and more). The code builds warning-free with both clang 19 and GCC 13. `CMAKE_EXPORT_COMPILE_COMMANDS` writes `build/compile_commands.json`, which `.clangd` reads.
+Every target compiles with the strict warning set (`-Wconversion`, `-Wsign-conversion`, `-Wold-style-cast`, `-Wshadow` and more). The code builds warning-free with both clang 19 and GCC 13. `CMAKE_EXPORT_COMPILE_COMMANDS` writes `build/compile_commands.json`, which `.clangd` reads. `scripts/tidy.sh` runs the `.clangd` clang-tidy checks over `src/`, `test/` and `bench/` and reports zero findings; `scripts/tidy.sh --fix` applies the automatic fixes.
 
 ## 10.2 One command for everything
 

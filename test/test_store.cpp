@@ -12,9 +12,9 @@ UTEST(store, merge_result_does_not_depend_on_arrival_order)
     Vault   bob   = join_vault(alice, dir.file("bob.db"));
 
     // Alice and Bob edit the same entry concurrently: same id, same version.
-    Arr<16> id         = new_id();
-    Record  from_alice = seal(id, 5, false, entry("alice's edit"), alice.keys, alice.dev);
-    Record  from_bob   = seal(id, 5, false, entry("bob's edit"), bob.keys, bob.dev);
+    Id     id         = new_id();
+    Record from_alice = seal(id, 5, false, entry("alice's edit"), alice.keys, alice.dev);
+    Record from_bob   = seal(id, 5, false, entry("bob's edit"), bob.keys, bob.dev);
 
     Store first(dir.file("first.db"));
     first.put_if_newer(from_alice);
@@ -25,27 +25,32 @@ UTEST(store, merge_result_does_not_depend_on_arrival_order)
     second.put_if_newer(from_alice);
 
     // Both stores must keep the same winner, byte for byte.
-    ASSERT_TRUE(encode(*first.get(id)) == encode(*second.get(id)));
+    auto kept_by_first  = first.get(id);
+    auto kept_by_second = second.get(id);
+    ASSERT_TRUE(kept_by_first.has_value() && kept_by_second.has_value());
+    ASSERT_TRUE(encode(*kept_by_first) == encode(*kept_by_second));
 }
 
 UTEST(store, a_tombstone_beats_the_older_live_record)
 {
     TempDir dir;
     Vault   v  = new_vault(dir.file("v.db"));
-    Arr<16> id = new_id();
+    Id      id = new_id();
 
     v.st.put_if_newer(seal(id, 1, false, entry("github"), v.keys, v.dev));
     bool stored = v.st.put_if_newer(seal(id, 2, true, Entry{}, v.keys, v.dev));
 
     ASSERT_TRUE(stored);
-    ASSERT_TRUE(v.st.get(id)->deleted);
+    auto tombstone = v.st.get(id);
+    ASSERT_TRUE(tombstone.has_value());
+    ASSERT_TRUE(tombstone->deleted);
 }
 
 UTEST(store, an_older_version_never_overwrites_a_newer_one)
 {
     TempDir dir;
     Vault   v     = new_vault(dir.file("v.db"));
-    Arr<16> id    = new_id();
+    Id      id    = new_id();
     Record  older = seal(id, 1, false, entry("old"), v.keys, v.dev);
     Record  newer = seal(id, 2, false, entry("new"), v.keys, v.dev);
 
@@ -53,8 +58,11 @@ UTEST(store, an_older_version_never_overwrites_a_newer_one)
     bool stored = v.st.put_if_newer(older);
 
     ASSERT_FALSE(stored);
-    std::string kept = open(*v.st.get(id), v.keys)->title;
-    ASSERT_STREQ("new", kept.c_str());
+    auto record = v.st.get(id);
+    ASSERT_TRUE(record.has_value());
+    auto entry = open(*record, v.keys);
+    ASSERT_TRUE(entry.has_value());
+    ASSERT_STREQ("new", entry->title.c_str());
 }
 
 UTEST(store, equal_contents_give_equal_digests)
@@ -78,7 +86,7 @@ UTEST(store, digest_cache_notices_writes_from_another_connection)
     TempDir     dir;
     std::string path   = dir.file("v.db");
     Vault       daemon = new_vault(path);
-    Arr<32>     before = daemon.st.digest(); // computed and cached
+    Digest      before = daemon.st.digest(); // computed and cached
 
     {
         // The CLI opens the same file in another process (here: another connection) and adds an entry.
@@ -93,7 +101,7 @@ UTEST(store, lamport_sum_never_decreases_when_merging)
 {
     TempDir dir;
     Vault   v  = new_vault(dir.file("v.db"));
-    Arr<16> id = new_id();
+    Id      id = new_id();
 
     v.st.put_if_newer(seal(id, 3, false, entry("a"), v.keys, v.dev));
     uint64_t after_first = v.st.lamport_sum();
@@ -103,7 +111,7 @@ UTEST(store, lamport_sum_never_decreases_when_merging)
 
     v.st.put_if_newer(seal(id, 5, false, entry("newer"), v.keys, v.dev)); // replaces
     v.st.put_if_newer(seal(new_id(), 1, false, entry("another"), v.keys, v.dev));
-    ASSERT_EQ(6u, v.st.lamport_sum()); // 5 + 1
+    ASSERT_EQ(6U, v.st.lamport_sum()); // 5 + 1
 }
 
 UTEST(store, meta_values_round_trip)

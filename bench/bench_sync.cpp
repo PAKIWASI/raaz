@@ -29,8 +29,8 @@ UBENCH_EX(sync, one_change_1000_entries)
     Vault   server = join_vault(laptop, dir.file("server.db"));
     fill(laptop, kEntries);
     sync_once(laptop, server);
-    Arr<16> id = new_id();
-    int     n  = 0;
+    Id  id = new_id();
+    int n  = 0;
     UBENCH_DO_BENCHMARK()
     {
         put_entry(laptop, id, ci_token("edit-" + std::to_string(n++)));
@@ -48,8 +48,8 @@ UBENCH_EX(sync, member_to_anchor_to_member_one_change)
     fill(laptop, 100);
     sync_once(laptop, anchor);
     sync_once(server, anchor);
-    Arr<16> id = new_id();
-    int     n  = 0;
+    Id  id = new_id();
+    int n  = 0;
     UBENCH_DO_BENCHMARK()
     {
         put_entry(laptop, id, ci_token("edit-" + std::to_string(n++)));

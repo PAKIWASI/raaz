@@ -6,7 +6,11 @@
 
 namespace raaz {
 
-inline constexpr uint32_t kMaxBlob = 1u << 24; // 16 MiB: the largest length-prefixed field we accept
+inline constexpr uint32_t kMaxBlob     = 1U << 24U; // 16 MiB: the largest length-prefixed field we accept
+inline constexpr size_t   kU32Bytes    = 4;
+inline constexpr size_t   kU64Bytes    = 8;
+inline constexpr unsigned kBitsPerByte = 8;
+inline constexpr unsigned kLowByteMask = 0xFFU;
 
 struct Writer {
     Bytes b;
@@ -14,20 +18,20 @@ struct Writer {
     void u8(uint8_t v) { b.push_back(v); }
     void u32(uint32_t v)
     {
-        for (int i = 0; i < 4; i++) {
-            b.push_back(static_cast<uint8_t>(v >> (8 * i)));
+        for (size_t i = 0; i < kU32Bytes; i++) {
+            b.push_back(static_cast<uint8_t>(v >> (kBitsPerByte * i)));
         }
     }
     void u64(uint64_t v)
     {
-        for (int i = 0; i < 8; i++) {
-            b.push_back(static_cast<uint8_t>(v >> (8 * i)));
+        for (size_t i = 0; i < kU64Bytes; i++) {
+            b.push_back(static_cast<uint8_t>(v >> (kBitsPerByte * i)));
         }
     }
     void raw(std::span<const uint8_t> s) { b.insert(b.end(), s.begin(), s.end()); }
     void blob(std::span<const uint8_t> s)
     {
-        u32(static_cast<uint32_t>(s.size()));
+        u32(wire_count(s.size()));
         raw(s);
     }
     void str(std::string_view s) { blob(bytes_of(s)); }
@@ -38,46 +42,54 @@ struct Reader {
     size_t                   p  = 0;
     bool                     ok = true;
 
-    bool need(size_t n)
+    auto need(size_t n) -> bool
     {
         if (p + n > s.size()) {
             ok = false;
         }
         return ok;
     }
-    uint8_t  u8() { return need(1) ? s[p++] : 0; }
-    uint32_t u32()
+    auto u8() -> uint8_t { return need(1) ? s[p++] : 0; }
+    auto u32() -> uint32_t
     {
-        if (!need(4)) {
+        if (!need(kU32Bytes)) {
             return 0;
         }
         uint32_t v = 0;
-        for (int i = 0; i < 4; i++) {
-            v |= uint32_t{s[p++]} << (8 * i);
+        for (size_t i = 0; i < kU32Bytes; i++) {
+            v |= uint32_t{s[p++]} << (kBitsPerByte * i);
         }
         return v;
     }
-    uint64_t u64()
+    auto u64() -> uint64_t
     {
-        if (!need(8)) {
+        if (!need(kU64Bytes)) {
             return 0;
         }
         uint64_t v = 0;
-        for (int i = 0; i < 8; i++) {
-            v |= uint64_t{s[p++]} << (8 * i);
+        for (size_t i = 0; i < kU64Bytes; i++) {
+            v |= uint64_t{s[p++]} << (kBitsPerByte * i);
         }
         return v;
     }
-    template <size_t N> Arr<N> arr()
+    template <size_t N> auto arr() -> Arr<N>
     {
         Arr<N> a{};
         if (need(N)) {
-            memcpy(a.data(), &s[p], N);
+            std::memcpy(a.data(), s.subspan(p, N).data(), N);
             p += N;
         }
         return a;
     }
-    Bytes blob()
+    // The rest of the input, consumed.
+    auto rest() -> Bytes
+    {
+        auto  part = s.subspan(p);
+        Bytes r(part.begin(), part.end());
+        p = s.size();
+        return r;
+    }
+    auto blob() -> Bytes
     {
         uint32_t n = u32();
         if (n > kMaxBlob || !need(n)) {
@@ -89,11 +101,24 @@ struct Reader {
         p += n;
         return r;
     }
-    std::string str()
+    auto str() -> std::string
     {
         Bytes b = blob();
         return std::string(chars_of(b));
     }
 };
+
+// Byte string of one u32, and back (used for small metadata values).
+inline auto u32_bytes(uint32_t v) -> Bytes
+{
+    Writer w;
+    w.u32(v);
+    return w.b;
+}
+inline auto u32_from(std::span<const uint8_t> b) -> uint32_t
+{
+    Reader r{.s = b};
+    return r.u32();
+}
 
 } // namespace raaz

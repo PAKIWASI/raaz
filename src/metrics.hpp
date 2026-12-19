@@ -4,6 +4,7 @@
 #include <arpa/inet.h>
 #include <atomic>
 #include <chrono>
+#include <format>
 #include <functional>
 #include <mutex>
 #include <netinet/in.h>
@@ -16,7 +17,7 @@ struct Metrics {
     std::atomic<uint64_t> records_in{0}, records_out{0}, snapshots_published{0}, snapshots_ingested{0}, heads_seen{0};
     std::atomic<int64_t>  last_ok_unix{0};
     const int64_t         started_unix = now();
-    static int64_t        now()
+    static auto           now() -> int64_t
     {
         return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch())
             .count();
@@ -34,9 +35,10 @@ struct Metrics {
     }
 };
 
-inline std::string render_metrics(Metrics& m, Vault& v, std::mutex& dbm, size_t peers)
+inline auto render_metrics(Metrics& m, Vault& v, std::mutex& dbm, size_t peers) -> std::string
 {
-    uint64_t count, lam;
+    uint64_t count = 0;
+    uint64_t lam   = 0;
     {
         std::lock_guard l(dbm);
         count = v.st.count();
@@ -44,8 +46,7 @@ inline std::string render_metrics(Metrics& m, Vault& v, std::mutex& dbm, size_t 
     }
     std::string s;
     auto g = [&](const char* name, const char* help, const char* type, auto val, const std::string& labels = "") {
-        s += std::string("# HELP ") + name + " " + help + "\n# TYPE " + name + " " + type + "\n";
-        s += std::string(name) + labels + " " + std::to_string(val) + "\n";
+        s += std::format("# HELP {} {}\n# TYPE {} {}\n{}{} {}\n", name, help, name, type, name, labels, val);
     };
     g("raaz_info", "Node identity", "gauge", 1,
       "{role=\"" + std::string(v.role == Role::Member ? "member" : "storage") + "\",tag=\"" + hex(v.tag()) +
@@ -71,7 +72,11 @@ inline std::string render_metrics(Metrics& m, Vault& v, std::mutex& dbm, size_t 
     return s;
 }
 
-inline int http_listen(const std::string& addr, uint16_t port)
+inline constexpr int    kHttpTimeoutSeconds = 2;
+inline constexpr int    kHttpBacklog        = 8;
+inline constexpr size_t kHttpRequestBytes   = 1024; // only the request line matters
+
+inline auto http_listen(const std::string& addr, uint16_t port) -> int
 {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     int on = 1;
@@ -79,48 +84,54 @@ inline int http_listen(const std::string& addr, uint16_t port)
     sockaddr_in a{};
     a.sin_family = AF_INET;
     a.sin_port   = htons(port);
-    if (inet_pton(AF_INET, addr.c_str(), &a.sin_addr) != 1 || bind(fd, as_sockaddr(&a), sizeof a) || listen(fd, 8)) {
+    if (inet_pton(AF_INET, addr.c_str(), &a.sin_addr) != 1 || (bind(fd, as_sockaddr(&a), sizeof a) != 0) ||
+        (listen(fd, kHttpBacklog) != 0)) {
         close(fd);
         return -1;
     }
     return fd;
 }
 
+
 // Healthy = the store answers and, if peers are configured, a session succeeded in the last `stale_after` seconds.
-inline void metrics_loop(std::stop_token st, int lfd, Metrics& m, Vault& v, std::mutex& dbm,
-                         std::function<size_t()> peers, int stale_after)
+inline void metrics_loop(const std::stop_token& st, int lfd, Metrics& m, Vault& v, std::mutex& dbm,
+                         const std::function<size_t()>& peers, int stale_after)
 {
-    timeval tv{1, 0};
+    timeval tv{.tv_sec = 1, .tv_usec = 0};
     setsockopt(lfd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
     while (!st.stop_requested()) {
         int fd = accept(lfd, nullptr, nullptr);
-        if (fd < 0)
+        if (fd < 0) {
             continue;
-        timeval t{2, 0};
+        }
+        timeval t{.tv_sec = kHttpTimeoutSeconds, .tv_usec = 0};
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &t, sizeof t);
-        char        buf[1024];
-        ssize_t     n   = recv(fd, buf, sizeof buf - 1, 0);
-        std::string req = n > 0 ? std::string(buf, static_cast<size_t>(n)) : "", body, status = "200 OK",
-                    ctype = "text/plain; version=0.0.4";
-        if (req.rfind("GET /metrics", 0) == 0)
+        std::array<char, kHttpRequestBytes> buf{};
+        ssize_t                             n = recv(fd, buf.data(), buf.size(), 0);
+        std::string req                       = n > 0 ? std::string(buf.data(), static_cast<size_t>(n)) : std::string{};
+        std::string body;
+        std::string status = "200 OK";
+        std::string ctype  = "text/plain; version=0.0.4";
+        if (req.starts_with("GET /metrics")) {
             body = render_metrics(m, v, dbm, peers());
-        else if (req.rfind("GET /healthz", 0) == 0) {
+        } else if (req.starts_with("GET /healthz")) {
             size_t  np    = peers();
             int64_t age   = Metrics::now() - m.last_ok_unix.load();
             bool    stale = np > 0 && Metrics::now() - m.started_unix > stale_after && age > stale_after;
             if (stale) {
                 status = "503 Service Unavailable";
                 body   = "stale: no successful sync for " + std::to_string(age) + " s\n";
-            } else
+            } else {
                 body = "ok\n";
+            }
         } else {
             status = "404 Not Found";
             body   = "try /metrics or /healthz\n";
         }
-        std::string resp = "HTTP/1.1 " + status + "\r\nContent-Type: " + ctype +
-                           "\r\nContent-Length: " + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" +
-                           body;
-        write_full(fd, resp.data(), resp.size());
+        std::string resp =
+            std::format("HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", status,
+                        ctype, body.size(), body);
+        write_full(fd, bytes_of(resp));
         close(fd);
     }
 }

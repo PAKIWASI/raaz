@@ -76,7 +76,7 @@ UTEST(record, encode_then_decode_gives_back_the_same_record)
 
     ASSERT_TRUE(decoded.has_value());
     ASSERT_TRUE(encode(*decoded) == encode(sealed));
-    ASSERT_EQ(489u, encode(sealed).size()); // typical entry: 256 B padded plaintext
+    ASSERT_EQ(489U, encode(sealed).size()); // typical entry: 256 B padded plaintext
 }
 
 UTEST(record, decode_rejects_truncated_or_padded_input)
@@ -120,8 +120,8 @@ UTEST(record, a_record_from_another_epoch_is_rejected)
 
 UTEST(record, newer_is_a_strict_total_order)
 {
-    Arr<8> low{};
-    Arr<8> high{};
+    DevId low{};
+    DevId high{};
     high[0] = 1;
 
     ASSERT_TRUE(newer(2, low, 1, high)); // higher version wins

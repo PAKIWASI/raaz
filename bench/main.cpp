@@ -5,15 +5,15 @@
 //   ./rel/raaz_bench --filter=sync.*          run one group
 //   ./rel/raaz_bench --output=results.csv     also write a CSV
 #include "ubench.h"
-#include <cstdio>
+#include <iostream>
 #include <sodium.h>
 
 UBENCH_STATE();
 
-int main(int argc, const char* const argv[])
+auto main(int argc, const char* const argv[]) -> int
 {
     if (sodium_init() < 0) {
-        std::fputs("libsodium failed to initialise\n", stderr);
+        std::cerr << "libsodium failed to initialise\n";
         return 1;
     }
     return ubench_main(argc, argv);

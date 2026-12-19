@@ -25,3 +25,13 @@ Diagnostics:
       - cppcoreguidelines-non-private-member-variables-in-classes
 
       - cert-dcl03-c
+
+---
+# Tests and benches: literal values are the test data (a lamport of 99, a port, a timeout).
+# Naming each one would make the tests harder to read, so magic-number checks stay on for src/ only.
+If:
+  PathMatch: (test|bench)/.*
+Diagnostics:
+  ClangTidy:
+    Remove:
+      - readability-magic-numbers

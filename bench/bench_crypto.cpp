@@ -12,7 +12,7 @@ constexpr int kBatch = 100;
 // Slow on purpose (about 0.4 s per run); filter it out with --filter=record.* etc. when iterating.
 UBENCH_EX(unlock, argon2id_production_preset)
 {
-    Arr<16> salt{};
+    Salt salt{};
     UBENCH_DO_BENCHMARK()
     {
         AccountKeys k = derive_account("correct horse battery staple", salt, /*fast=*/false);
@@ -22,7 +22,7 @@ UBENCH_EX(unlock, argon2id_production_preset)
 
 UBENCH_EX(unlock, argon2id_test_preset)
 {
-    Arr<16> salt{};
+    Salt salt{};
     UBENCH_DO_BENCHMARK()
     {
         AccountKeys k = derive_account("correct horse battery staple", salt, /*fast=*/true);
@@ -84,14 +84,14 @@ UBENCH_EX(record, encode_and_decode_x100)
 
 UBENCH_EX(handshake, proof_mac_x100)
 {
-    VaultKeys k = member_keys(Arr<32>{}, 1);
-    Arr<8>    tag{};
-    Arr<24>   n_init{};
-    Arr<24>   n_resp{};
+    VaultKeys k = member_keys(Key{}, 1);
+    Tag       tag{};
+    Nonce     n_init{};
+    Nonce     n_resp{};
     UBENCH_DO_BENCHMARK()
     {
         for (int i = 0; i < kBatch; i++) {
-            Arr<32> mac = proof_mac('I', tag, 1, 1, n_init, n_resp, k.auth);
+            Mac mac = proof_mac('I', tag, 1, 1, n_init, n_resp, k.auth);
             UBENCH_DO_NOTHING(mac.data());
         }
     }

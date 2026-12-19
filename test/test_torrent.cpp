@@ -17,7 +17,7 @@ using namespace raaz::test;
 namespace {
 
 // Three addresses from RAAZ_TEST_IPS, or nothing.
-std::optional<std::array<std::string, 3>> test_ips()
+auto test_ips() -> std::optional<std::array<std::string, 3>>
 {
     const char* env = std::getenv("RAAZ_TEST_IPS");
     if (env == nullptr) {
@@ -34,7 +34,7 @@ std::optional<std::array<std::string, 3>> test_ips()
 }
 
 // Options for a member of a 3-node private DHT: bind to its own IP, know the other two.
-TorrentOptions private_dht_member(const std::array<std::string, 3>& ips, int me, uint16_t base_port)
+auto private_dht_member(const std::array<std::string, 3>& ips, int me, uint16_t base_port) -> TorrentOptions
 {
     TorrentOptions o;
     o.port      = static_cast<uint16_t>(base_port + me);
@@ -111,8 +111,12 @@ UTEST(torrent, three_members_sync_through_a_private_dht)
     Vault   c = join_vault(a, dir.file("c.db"));
     put_entry(a, new_id(), entry("github"));
 
-    std::mutex  lock_a, lock_b, lock_c;
-    Metrics     metrics_a, metrics_b, metrics_c;
+    std::mutex  lock_a;
+    std::mutex  lock_b;
+    std::mutex  lock_c;
+    Metrics     metrics_a;
+    Metrics     metrics_b;
+    Metrics     metrics_c;
     TorrentSync ta(a, lock_a, &metrics_a, dir.file("a"), private_dht_member(*ips, 0, 6891));
     TorrentSync tb(b, lock_b, &metrics_b, dir.file("b"), private_dht_member(*ips, 1, 6891));
     TorrentSync tc(c, lock_c, &metrics_c, dir.file("c"), private_dht_member(*ips, 2, 6891));
