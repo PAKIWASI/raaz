@@ -80,8 +80,3 @@ All options: [docs/12-cli-reference.md](docs/12-cli-reference.md). Web UI: [docs
 | Argon2id unlock | 380 ms, 256 MiB |
 | Daemon memory | about 6 MB resident |
 
-## Differences from the Assignment 2 report
-
-- Device certificates travel inside each record (64 B), so storage nodes need no device list and every record is self-verifying. Records are 489 B instead of 421 B.
-- Anchor replicas sync with each other through the same store-key sessions, so no extra protocol.
-- The BEP 44 head key is derived from the vault key and shared by all members. Its sequence number is the sum of winning Lamport versions, so nothing extra is stored and it survives restarts.
